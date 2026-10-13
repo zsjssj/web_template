@@ -1,3 +1,4 @@
+//接口拦截器
 import axios from 'axios';
 import type { AxiosError, AxiosInstance, GenericAbortSignal, InternalAxiosRequestConfig } from 'axios';
 import { handleError } from './error';
@@ -15,16 +16,16 @@ type RequestConfig = InternalAxiosRequestConfig & {
 const RETRY_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 const IDEMPOTENT_METHODS = new Set(['get', 'head', 'options', 'put', 'delete']);
 
-const refreshHttp = axios.create({
-  baseURL: '/serverapi',
-  timeout: 10000,
-  withCredentials: true,
-  withXSRFToken: true,
-  xsrfCookieName: 'XSRF-TOKEN',
-  xsrfHeaderName: 'X-XSRF-TOKEN'
-});
+// const refreshHttp = axios.create({
+//   baseURL: '/serverapi',
+//   timeout: 10000,
+//   withCredentials: true,
+//   withXSRFToken: true,
+//   xsrfCookieName: 'XSRF-TOKEN',
+//   xsrfHeaderName: 'X-XSRF-TOKEN'
+// });
 
-let refreshPromise: Promise<void> | null = null;
+// let refreshPromise: Promise<void> | null = null;
 
 // 生成唯一的请求ID，用于追踪和标识每个请求
 function requestId() {
@@ -33,22 +34,22 @@ function requestId() {
 
 // 刷新用户会话，通过发送刷新请求获取新的认证token
 // 使用单例模式确保同时只有一个刷新请求在进行中，避免并发问题
-function refreshSession() {
-  if (!refreshPromise) {
-    refreshPromise = refreshHttp
-      .post('/auth/refresh')
-      .then(() => undefined)
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
-  return refreshPromise;
-}
+// function refreshSession() {
+//   if (!refreshPromise) {
+//     refreshPromise = refreshHttp
+//       .post('/auth/refresh')
+//       .then(() => undefined)
+//       .finally(() => {
+//         refreshPromise = null;
+//       });
+//   }
+//   return refreshPromise;
+// }
 
 // 结束加载状态，移除全局加载指示器
-function finishLoading(config?: RequestConfig) {
-  if (!config?._loadingStarted) return;
-  config._loadingStarted = false;
+function finishLoading(_config?: RequestConfig) {
+  // if (!config?._loadingStarted) return;
+  // config._loadingStarted = false;
   removeLoading();
 }
 
@@ -92,10 +93,11 @@ function wait(ms: number, signal?: GenericAbortSignal) {
 function requestInterceptor(config: InternalAxiosRequestConfig) {
   const requestConfig = config as RequestConfig;
   if (!requestConfig.headers.has('X-Request-ID')) requestConfig.headers.set('X-Request-ID', requestId());
-  if (requestConfig.loading && !requestConfig._loadingStarted) {
-    requestConfig._loadingStarted = true;
-    addLoading();
-  }
+  // if (requestConfig.loading && !requestConfig._loadingStarted) {
+  //   requestConfig._loadingStarted = true;
+  //   addLoading();
+  // }
+  addLoading();
   return requestConfig;
 }
 
@@ -110,19 +112,19 @@ async function responseError(ahttp: AxiosInstance, error: AxiosError) {
     return Promise.reject(handleError(error));
   }
   // 刷新服务端会话，浏览器会自动携带更新后的 Cookie。
-  if (error.response?.status === 401 && config && !config.skipRefresh && !config._authRetried && !config.url?.includes('/auth/refresh')) {
-    config._authRetried = true;
-    try {
-      await refreshSession();
-      return ahttp(config);
-    } catch (refreshError) {
-      finishLoading(config);
-      const event = new CustomEvent('auth:expired', { cancelable: true });
-      const shouldUseDefaultRedirect = window.dispatchEvent(event);
-      if (shouldUseDefaultRedirect && location.pathname !== '/login') location.assign('/login');
-      return Promise.reject(handleError(refreshError));
-    }
-  }
+  // if (error.response?.status === 401 && config && !config.skipRefresh && !config._authRetried && !config.url?.includes('/auth/refresh')) {
+  //   config._authRetried = true;
+  //   try {
+  //     await refreshSession();
+  //     return ahttp(config);
+  //   } catch (refreshError) {
+  //     finishLoading(config);
+  //     const event = new CustomEvent('auth:expired', { cancelable: true });
+  //     const shouldUseDefaultRedirect = window.dispatchEvent(event);
+  //     if (shouldUseDefaultRedirect && location.pathname !== '/login') location.assign('/login');
+  //     return Promise.reject(handleError(refreshError));
+  //   }
+  // }
 
   if (config && config.retry !== false) {
     const status = error.response?.status;

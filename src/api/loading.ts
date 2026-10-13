@@ -1,3 +1,6 @@
+//全局请求加载
+import NProgress from 'nprogress';
+NProgress.configure({ showSpinner: false });
 let count = 0;
 
 export function addLoading() {
@@ -7,6 +10,7 @@ export function addLoading() {
 
 export function removeLoading() {
   count--;
+  NProgress.inc();
   if (count <= 0) {
     count = 0;
     hideLoading();
@@ -14,9 +18,10 @@ export function removeLoading() {
 }
 
 function showLoading() {
-  console.log('loading start');
+  NProgress.start();
 }
 
 function hideLoading() {
-  console.log('loading end');
+  // NProgress.set(1);
+  NProgress.done();
 }

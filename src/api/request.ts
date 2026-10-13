@@ -1,4 +1,5 @@
 // / <reference path="../types/api.d.ts" />
+//请求调用提供
 import http from './index';
 import { createSignal, clearSignal } from './cancel';
 import type { AxiosRequestConfig } from 'axios';
@@ -9,12 +10,12 @@ import type { ApiError } from './error';
 //successMsg:覆盖接口成功的信息，errorMsg:覆盖接口无正确返回的错误信息。为空则使用接口返回的错误信息，undefined则不提示
 type typeMsg = { successMsg?: string; errorMsg?: string; catchErrorMsg?: string };
 
-class ApiHttp {
+export class ApiHttp {
   private lastErrorMessage = '';
   private lastErrorTime = 0;
   constructor() {}
 
-  private showError(message: string) {
+  showError(message: string) {
     const now = Date.now();
     if (message === this.lastErrorMessage && now - this.lastErrorTime < 2000) return; //如果是短时间内的同一个类型错误信息，则直接跳过
     this.lastErrorMessage = message;
