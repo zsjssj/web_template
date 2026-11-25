@@ -17,6 +17,15 @@ export class ApiError extends Error {
   }
 }
 
+const DEFAULT_ERROR_MSG = {
+  401: '登录已过期',
+  403: '没有权限',
+  404: '接口不存在',
+  429: '请求过于频繁',
+  500: '服务器异常',
+  default: '请求失败'
+} as const;
+
 export function handleError(error: unknown): ApiError {
   if (axios.isCancel(error)) return new ApiError('请求已取消', undefined, 'ERR_CANCELED');
   if (!axios.isAxiosError(error)) return new ApiError(error instanceof Error ? error.message : '未知错误');
@@ -30,22 +39,22 @@ export function handleError(error: unknown): ApiError {
   const serverMessage = data?.message ?? data?.msg;
   switch (status) {
     case 401:
-      ApiHttp.showError(serverMessage ?? '登录已过期');
-      return new ApiError(serverMessage ?? '登录已过期', 401, data?.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG[status]);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG[status], status, data?.code, data);
     case 403:
-      ApiHttp.showError(serverMessage ?? '没有权限');
-      return new ApiError(serverMessage ?? '没有权限', 403, data?.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG[status]);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG[status], status, data?.code, data);
     case 404:
-      ApiHttp.showError(serverMessage ?? '接口不存在');
-      return new ApiError(serverMessage ?? '接口不存在', 404, data?.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG[status]);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG[status], status, data?.code, data);
     case 429:
-      ApiHttp.showError(serverMessage ?? '请求过于频繁');
-      return new ApiError(serverMessage ?? '请求过于频繁', 429, data?.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG[status]);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG[status], status, data?.code, data);
     case 500:
-      ApiHttp.showError(serverMessage ?? '服务器异常');
-      return new ApiError(serverMessage ?? '服务器异常', 500, data?.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG[status]);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG[status], status, data?.code, data);
     default:
-      ApiHttp.showError(serverMessage ?? '请求失败');
-      return new ApiError(serverMessage ?? '请求失败', status, data?.code ?? error.code, data);
+      ApiHttp.showError(serverMessage ?? DEFAULT_ERROR_MSG.default);
+      return new ApiError(serverMessage ?? DEFAULT_ERROR_MSG.default, status, data?.code ?? error.code, data);
   }
 }

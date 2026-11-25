@@ -18,6 +18,11 @@ declare global {
   const defineComponent: typeof import('vue').defineComponent
   const defineStore: typeof import('pinia').defineStore
   const effectScope: typeof import('vue').effectScope
+  const formatEnergy: typeof import('../utils/util').formatEnergy
+  const formatPower: typeof import('../utils/util').formatPower
+  const formatUnit: typeof import('../utils/util').formatUnit
+  const formatWeight: typeof import('../utils/util').formatWeight
+  const formatWeightCO2: typeof import('../utils/util').formatWeightCO2
   const getActivePinia: typeof import('pinia').getActivePinia
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
@@ -29,6 +34,7 @@ declare global {
   const isReadonly: typeof import('vue').isReadonly
   const isRef: typeof import('vue').isRef
   const isShallow: typeof import('vue').isShallow
+  const keepDecimalPlaces: typeof import('../utils/util').keepDecimalPlaces
   const mapActions: typeof import('pinia').mapActions
   const mapGetters: typeof import('pinia').mapGetters
   const mapState: typeof import('pinia').mapState
@@ -72,12 +78,31 @@ declare global {
   const useAttrs: typeof import('vue').useAttrs
   const useCssModule: typeof import('vue').useCssModule
   const useCssVars: typeof import('vue').useCssVars
+  const useDialog: typeof import('../utils/hooks/useElementPlus').useDialog
+  const useForm: typeof import('../utils/hooks/useElementPlus').useForm
+  const useGenerateRandomString: typeof import('../utils/hooks/index').useGenerateRandomString
+  const useGetActivityType: typeof import('../utils/hooks/useApi').useGetActivityType
+  const useGetAlarmLevel: typeof import('../utils/hooks/useApi').useGetAlarmLevel
+  const useGetAlarmType: typeof import('../utils/hooks/useApi').useGetAlarmType
+  const useGetAramNotify: typeof import('../utils/hooks/useApi').useGetAramNotify
+  const useGetCompanyList: typeof import('../utils/hooks/useApi').useGetCompanyList
+  const useGetDataTypeField: typeof import('../utils/hooks/useApi').useGetDataTypeField
+  const useGetEnergyCategory: typeof import('../utils/hooks/useApi').useGetEnergyCategory
+  const useGetEnergyPowerType: typeof import('../utils/hooks/useApi').useGetEnergyPowerType
+  const useGetFileType: typeof import('../utils/hooks/useApi').useGetFileType
+  const useGetLedgerType: typeof import('../utils/hooks/useApi').useGetLedgerType
+  const useGetMonitorObjectList: typeof import('../utils/hooks/useApi').useGetMonitorObjectList
+  const useGetSensorType: typeof import('../utils/hooks/useApi').useGetSensorType
+  const useGetShortcuts: typeof import('../utils/hooks/index').useGetShortcuts
+  const useGetSuggestionTypes: typeof import('../utils/hooks/useApi').useGetSuggestionTypes
   const useId: typeof import('vue').useId
   const useLink: typeof import('vue-router').useLink
+  const useLoading: typeof import('../utils/hooks/useElementPlus').useLoading
   const useModel: typeof import('vue').useModel
   const useRoute: typeof import('vue-router').useRoute
   const useRouter: typeof import('vue-router').useRouter
   const useSlots: typeof import('vue').useSlots
+  const useStaticAssets: typeof import('../utils/hooks/index').useStaticAssets
   const useTemplateRef: typeof import('vue').useTemplateRef
   const watch: typeof import('vue').watch
   const watchEffect: typeof import('vue').watchEffect
@@ -89,4 +114,7 @@ declare global {
   // @ts-ignore
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
+  // @ts-ignore
+  export type { type_companyList } from '../utils/hooks/useApi'
+  import('../utils/hooks/useApi')
 }

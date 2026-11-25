@@ -15,6 +15,7 @@ const http: AxiosInstance = axios.create({
     // 不全局固定 Content-Type，Axios 会按 JSON、FormData 等数据类型正确设置。
     Accept: 'application/json'
   },
+  paramsSerializer: { indexes: null },
   transitional: { clarifyTimeoutError: true },
   // 默认只有 2xx 进入成功
   validateStatus(status) {
