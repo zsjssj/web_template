@@ -1,5 +1,5 @@
-import * as THREE from "three";
-import { SplatMesh } from "@sparkjsdev/spark";
+import * as THREE from 'three';
+import { SplatMesh } from '@sparkjsdev/spark';
 
 /** 批量创建管理组 */
 function createGroups(names: readonly string[]) {
@@ -82,28 +82,20 @@ class GroupManager<T extends readonly string[]> {
    * @param target 要移除的对象，可以是对象本身、名称或ID
    * @param type 移除方式：'object3D'表示通过对象移除，'name'表示通过名称移除，'id'表示通过ID移除
    */
-  remove_from_group(
-    groupName: T[number],
-    target: THREE.Object3D,
-    type: "object3D",
-  ): THREE.Object3D | undefined; //通过对象移除
-  remove_from_group(groupName: T[number], target: string, type: "name"): THREE.Object3D | undefined; //通过名称移除
-  remove_from_group(groupName: T[number], target: number, type: "id"): THREE.Object3D | undefined; //通过ID移除
-  remove_from_group(
-    groupName: T[number],
-    target: THREE.Object3D | string | number,
-    type: "object3D" | "name" | "id",
-  ): THREE.Object3D | undefined {
+  remove_from_group(groupName: T[number], target: THREE.Object3D, type: 'object3D'): THREE.Object3D | undefined; //通过对象移除
+  remove_from_group(groupName: T[number], target: string, type: 'name'): THREE.Object3D | undefined; //通过名称移除
+  remove_from_group(groupName: T[number], target: number, type: 'id'): THREE.Object3D | undefined; //通过ID移除
+  remove_from_group(groupName: T[number], target: THREE.Object3D | string | number, type: 'object3D' | 'name' | 'id'): THREE.Object3D | undefined {
     const group = this.get_group(groupName);
-    if (typeof target === "string" && type === "name") {
+    if (typeof target === 'string' && type === 'name') {
       const child = group.getObjectByName(target);
       if (child) group.remove(child);
       return child;
-    } else if (typeof target === "number" && type === "id") {
+    } else if (typeof target === 'number' && type === 'id') {
       const child = group.getObjectById(target);
       if (child) group.remove(child);
       return child;
-    } else if (target instanceof THREE.Object3D && type === "object3D") {
+    } else if (target instanceof THREE.Object3D && type === 'object3D') {
       group.remove(target);
       return target;
     }
@@ -121,7 +113,7 @@ class GroupManager<T extends readonly string[]> {
     if (Array.isArray(name)) {
       name.forEach((n) => this.clear_group(n));
       return;
-    } else if (typeof name === "undefined") {
+    } else if (typeof name === 'undefined') {
       this.manager.children.forEach((group) => group.clear());
       return;
     }
@@ -140,7 +132,7 @@ class GroupManager<T extends readonly string[]> {
     if (Array.isArray(name)) {
       name.forEach((n) => this.dispose_group(n));
       return;
-    } else if (typeof name === "undefined") {
+    } else if (typeof name === 'undefined') {
       this.manager.children.forEach((group) => {
         group.traverse(disposeObject);
       });
@@ -172,7 +164,7 @@ function disposeObject(object: THREE.Object3D<THREE.Object3DEventMap>) {
     if (Array.isArray(object.material)) object.material.forEach((mat) => mat.dispose());
     else object.material?.dispose();
   } else if (object instanceof SplatMesh) {
-    object.packedSplats.dispose();
+    object.packedSplats?.dispose();
     object.dispose();
   }
 }
