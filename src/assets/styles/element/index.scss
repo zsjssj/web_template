@@ -1,0 +1,23 @@
+// @use 'element-plus/theme-chalk/src/index.scss' as *;
+@import url("./select.scss");
+:root {
+  --el-font-size-base: 0.875rem;
+}
+.el-header {
+  --el-header-padding: 0 0 !important;
+  --el-header-height: content !important;
+}
+
+.el-main {
+  --el-main-padding: 0 !important;
+}
+
+.el-input.is-disabled .el-input__wrapper {
+  background-color: rgba(0, 0, 0, 0.2) !important;
+  box-shadow: 0 0 0 1px rgba(80, 158, 255, 0.3) inset !important;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.el-button {
+  height: 2rem;
+}
