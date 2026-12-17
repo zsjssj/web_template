@@ -17,25 +17,25 @@
 
 <script lang="ts" setup>
 import { useStoreSystem } from '@s/system';
-import { req_getCurrentUser } from '@/api/modules/user';
+// import { req_getCurrentUser } from '@/api/modules/user';
 
 definePage({ redirect: '/home' });
-const { getLedgerType } = useGetLedgerType({ immediate: false });
+// const { getLedgerType } = useGetLedgerType({ immediate: false });
 // const { getEnergyPowerType } = useGetEnergyPowerType({ immediate: false });
-const { getAlarmLevel } = useGetAlarmLevel({ immediate: false });
-const { getSensorType } = useGetSensorType({ immediate: false });
-const { getDataTypeField } = useGetDataTypeField({ immediate: false });
-const { getAlarmType } = useGetAlarmType({ immediate: false });
-const { getActivityType } = useGetActivityType({ immediate: false });
-const { getAramNotify } = useGetAramNotify({ immediate: false }); //获取用户消息通知路径
-const { getEnergyCategory } = useGetEnergyCategory({ immediate: false });
-const { getMonitorObject } = useGetMonitorObjectList({ immediate: false });
-const { getSuggestionTypes } = useGetSuggestionTypes({ immediate: false }); //获取优化建议类型
+// const { getAlarmLevel } = useGetAlarmLevel({ immediate: false });
+// const { getSensorType } = useGetSensorType({ immediate: false });
+// const { getDataTypeField } = useGetDataTypeField({ immediate: false });
+// const { getAlarmType } = useGetAlarmType({ immediate: false });
+// const { getActivityType } = useGetActivityType({ immediate: false });
+// const { getAramNotify } = useGetAramNotify({ immediate: false }); //获取用户消息通知路径
+// const { getEnergyCategory } = useGetEnergyCategory({ immediate: false });
+// const { getMonitorObject } = useGetMonitorObjectList({ immediate: false });
+// const { getSuggestionTypes } = useGetSuggestionTypes({ immediate: false }); //获取优化建议类型
 
 const route = useRoute();
 const router = useRouter();
 const store_system = useStoreSystem();
-const store_user = useStoreUser();
+// const store_user = useStoreUser();
 let showSidebar = computed(() => route.meta?.requiresSidebar);
 let isDark = computed(() => {
   let condition = route.path.startsWith('/home') || route.path.startsWith('/digital-twin');
@@ -61,25 +61,25 @@ function getRatio() {
 getRatio();
 
 //判断用户有无登录，无登录则将返回至登录页面
-async function isLogin() {
-  try {
-    const res = await req_getCurrentUser();
-    const data_userInfo = res.data?.Data?.UserInfo;
-    // 会话失效或未获取到用户信息，视为未登录
-    if (!data_userInfo) throw new Error('未登录');
-    // 会话有效，同步用户信息到 store
-    const main_company_key = data_userInfo?.MasterCompany?.key;
-    const main_role_key = data_userInfo?.MasterRole?.roleKey;
-    if (main_company_key) store_user.setUserCompanyKey(main_company_key);
-    if (main_role_key) store_user.setUserRoleKey(main_role_key);
-    return true;
-  } catch {
-    // 未登录或会话过期，清空用户信息并跳转至登录页
-    store_user.logout();
-    router.replace('/login');
-    return false;
-  }
-}
+// async function isLogin() {
+//   try {
+//     const res = await req_getCurrentUser();
+//     const data_userInfo = res.data?.Data?.UserInfo;
+//     // 会话失效或未获取到用户信息，视为未登录
+//     if (!data_userInfo) throw new Error('未登录');
+//     // 会话有效，同步用户信息到 store
+//     const main_company_key = data_userInfo?.MasterCompany?.key;
+//     const main_role_key = data_userInfo?.MasterRole?.roleKey;
+//     if (main_company_key) store_user.setUserCompanyKey(main_company_key);
+//     if (main_role_key) store_user.setUserRoleKey(main_role_key);
+//     return true;
+//   } catch {
+//     // 未登录或会话过期，清空用户信息并跳转至登录页
+//     store_user.logout();
+//     router.replace('/login');
+//     return false;
+//   }
+// }
 
 function preLoadRouter() {
   router
@@ -92,23 +92,23 @@ function preLoadRouter() {
 
 onBeforeMount(async () => {
   // 先校验登录态，未登录则不再拉取业务字典数据
-  const logged = await isLogin();
-  if (!logged) return;
+  // const logged = await isLogin();
+  // if (!logged) return;
 });
 
 onMounted(() => {
-  getLedgerType();
+  // getLedgerType();
   // getEnergyPowerType();
-  getAlarmLevel();
-  getSensorType();
-  getDataTypeField();
-  getAlarmType();
-  getActivityType();
-  getAramNotify();
-  getEnergyCategory();
-  getMonitorObject();
-  preLoadRouter();
-  getSuggestionTypes(); //获取优化建议类型
+  // getAlarmLevel();
+  // getSensorType();
+  // getDataTypeField();
+  // getAlarmType();
+  // getActivityType();
+  // getAramNotify();
+  // getEnergyCategory();
+  // getMonitorObject();
+  // preLoadRouter();
+  // getSuggestionTypes(); //获取优化建议类型
 });
 </script>
 

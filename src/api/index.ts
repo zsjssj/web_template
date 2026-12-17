@@ -5,7 +5,7 @@ import { setupInterceptor } from './interceptor';
 
 const http: AxiosInstance = axios.create({
   baseURL: '/serverapi',
-  timeout: 30000,
+  timeout: 10000,
   // Cookie 会话是项目默认认证方式；跨域时由浏览器携带 Cookie。
   withCredentials: true,
   withXSRFToken: true,

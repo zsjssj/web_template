@@ -1,55 +1,22 @@
 //接口拦截器
 import axios from 'axios';
-import type { AxiosError, AxiosInstance, GenericAbortSignal, InternalAxiosRequestConfig } from 'axios';
+import type { AxiosError, AxiosInstance, GenericAbortSignal, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import { handleError } from './error';
 import { addLoading, removeLoading } from './loading';
+import ReqCancel from './cancel';
 
-type RequestConfig = InternalAxiosRequestConfig & {
-  skipRefresh?: boolean;
-  retry?: boolean;
-  retryCount?: number;
-  _retryCount?: number;
-  _authRetried?: boolean;
-  _loadingStarted?: boolean;
-};
+type RequestConfig = InternalAxiosRequestConfig & AxiosRequestConfig;
 
 const RETRY_STATUS = new Set([408, 429, 500, 502, 503, 504]);
 const IDEMPOTENT_METHODS = new Set(['get', 'head', 'options', 'put', 'delete']);
-
-// const refreshHttp = axios.create({
-//   baseURL: '/serverapi',
-//   timeout: 10000,
-//   withCredentials: true,
-//   withXSRFToken: true,
-//   xsrfCookieName: 'XSRF-TOKEN',
-//   xsrfHeaderName: 'X-XSRF-TOKEN'
-// });
-
-// let refreshPromise: Promise<void> | null = null;
 
 // 生成唯一的请求ID，用于追踪和标识每个请求
 function requestId() {
   return typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-// 刷新用户会话，通过发送刷新请求获取新的认证token
-// 使用单例模式确保同时只有一个刷新请求在进行中，避免并发问题
-// function refreshSession() {
-//   if (!refreshPromise) {
-//     refreshPromise = refreshHttp
-//       .post('/auth/refresh')
-//       .then(() => undefined)
-//       .finally(() => {
-//         refreshPromise = null;
-//       });
-//   }
-//   return refreshPromise;
-// }
-
 // 结束加载状态，移除全局加载指示器
 function finishLoading(_config?: RequestConfig) {
-  // if (!config?._loadingStarted) return;
-  // config._loadingStarted = false;
   removeLoading();
 }
 
@@ -87,17 +54,31 @@ function wait(ms: number, signal?: GenericAbortSignal) {
   });
 }
 
+// 清理取消信号标记
+function clearCancelSignal(config?: RequestConfig) {
+  if (config) ReqCancel.clearSignal(config, config.signal);
+}
+
 // 请求拦截器，在请求发送前进行处理
-// 1. 为每个请求添加唯一的 X-Request-ID 用于追踪
-// 2. 如果配置了加载指示器，则显示全局加载状态
+// 1. 为每个请求创建取消信号（同 key 的新请求会自动取消旧请求，白名单接口除外）
+// 2. 为每个请求添加唯一的 X-Request-ID 用于追踪
+// 3. 显示全局加载状态（同一逻辑请求的重试只计一次）
 function requestInterceptor(config: InternalAxiosRequestConfig) {
   const requestConfig = config as RequestConfig;
   if (!requestConfig.headers.has('X-Request-ID')) requestConfig.headers.set('X-Request-ID', requestId());
-  // if (requestConfig.loading && !requestConfig._loadingStarted) {
-  //   requestConfig._loadingStarted = true;
-  //   addLoading();
-  // }
-  addLoading();
+  // 重试会再次进入请求拦截器，此时复用首次创建的 signal，避免取消自身
+  if (!requestConfig._cancelManaged) {
+    requestConfig._cancelManaged = true;
+    const signal = ReqCancel.createSignal(requestConfig, requestConfig.signal);
+    if (signal) requestConfig.signal = signal;
+  }
+  // 重试会再次进入请求拦截器，loading 只计一次，与最终 finishLoading 配对
+  if (!requestConfig._loadingStarted) {
+    requestConfig._loadingStarted = true;
+    addLoading();
+  }
+  console.log('requestConfig', requestConfig);
+
   return requestConfig;
 }
 
@@ -108,23 +89,10 @@ function requestInterceptor(config: InternalAxiosRequestConfig) {
 async function responseError(ahttp: AxiosInstance, error: AxiosError) {
   const config = error.config as RequestConfig | undefined;
   if (axios.isCancel(error)) {
+    clearCancelSignal(config);
     finishLoading(config);
     return Promise.reject(handleError(error));
   }
-  // 刷新服务端会话，浏览器会自动携带更新后的 Cookie。
-  // if (error.response?.status === 401 && config && !config.skipRefresh && !config._authRetried && !config.url?.includes('/auth/refresh')) {
-  //   config._authRetried = true;
-  //   try {
-  //     await refreshSession();
-  //     return ahttp(config);
-  //   } catch (refreshError) {
-  //     finishLoading(config);
-  //     const event = new CustomEvent('auth:expired', { cancelable: true });
-  //     const shouldUseDefaultRedirect = window.dispatchEvent(event);
-  //     if (shouldUseDefaultRedirect && location.pathname !== '/login') location.assign('/login');
-  //     return Promise.reject(handleError(refreshError));
-  //   }
-  // }
 
   if (config && config.retry !== false) {
     const status = error.response?.status;
@@ -138,11 +106,13 @@ async function responseError(ahttp: AxiosInstance, error: AxiosError) {
         await wait(retryAfterMs(error, config._retryCount), config.signal);
         return ahttp(config);
       } catch (waitError) {
+        clearCancelSignal(config);
         finishLoading(config);
         return Promise.reject(handleError(waitError));
       }
     }
   }
+  clearCancelSignal(config);
   finishLoading(config);
   return Promise.reject(handleError(error));
 }
@@ -152,6 +122,7 @@ export function setupInterceptor(ahttp: AxiosInstance) {
   ahttp.interceptors.request.use(requestInterceptor);
   ahttp.interceptors.response.use(
     (response) => {
+      clearCancelSignal(response.config as RequestConfig);
       finishLoading(response.config as RequestConfig);
       return response.data;
     },

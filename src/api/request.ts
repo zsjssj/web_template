@@ -1,7 +1,6 @@
 // / <reference path="../types/api.d.ts" />
 //请求调用提供
 import http from './index';
-import { createSignal, clearSignal } from './cancel';
 import type { AxiosRequestConfig } from 'axios';
 import { ElNotification } from 'element-plus';
 import type { ApiError } from './error';
@@ -64,11 +63,7 @@ export class ApiHttp {
 
   // 通用请求，适合文件下载类的调用
   request<T>(config: AxiosRequestConfig): Promise<T> {
-    const signal = config.cancelKey ? createSignal(config.cancelKey, config.signal) : config.signal;
-    const finalConfig = signal ? { ...config, signal } : config;
-    return http.request<any, T>(finalConfig).finally(() => {
-      if (config.cancelKey) clearSignal(config.cancelKey, signal);
-    }) as Promise<T>;
+    return http.request<any, T>(config) as Promise<T>;
   }
 
   get<T>(url: string, config: AxiosRequestConfig = {}) {

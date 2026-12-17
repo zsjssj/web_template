@@ -1,0 +1,17 @@
+//系统常量
+/**默认字体大小：16 */
+export const DEFAULT_ROOT_SIZE = 16;
+
+export enum ELE_TREE_NODE_LEVEL {
+  ROOT = 0,
+  LEVEL_1 = 1,
+  LEVEL_2 = 2,
+  LEVEL_3 = 3,
+  LEVEL_4 = 4,
+  LEVEL_5 = 5,
+  LEVEL_6 = 6,
+  LEVEL_7 = 7,
+  LEVEL_8 = 8,
+  LEVEL_9 = 9,
+  LEVEL_10 = 10
+}

@@ -8,7 +8,25 @@
 // biome-ignore lint: disable
 export {}
 declare global {
+  const ADMIN_URL: typeof import('../utils/static/index').ADMIN_URL
+  const ARAM_HANDLE: typeof import('../utils/static/index').ARAM_HANDLE
+  const DEFAULT_ALARM_LEVEL: typeof import('../utils/static/index').DEFAULT_ALARM_LEVEL
+  const DEFAULT_ALARM_LEVEL_INFO: typeof import('../utils/static/index').DEFAULT_ALARM_LEVEL_INFO
+  const DEFAULT_ALARM_STATUS: typeof import('../utils/static/index').DEFAULT_ALARM_STATUS
+  const DEFAULT_ALARM_STATUS_INFO: typeof import('../utils/static/index').DEFAULT_ALARM_STATUS_INFO
+  const DEFAULT_PAGE_LAYOUT: typeof import('../utils/static/element').DEFAULT_PAGE_LAYOUT
+  const DEFAULT_PAGE_NUM: typeof import('../utils/static/element').DEFAULT_PAGE_NUM
+  const DEFAULT_PAGE_SIZE: typeof import('../utils/static/element').DEFAULT_PAGE_SIZE
+  const DEFAULT_PAGE_SIZES: typeof import('../utils/static/element').DEFAULT_PAGE_SIZES
+  const DEFAULT_ROOT_SIZE: typeof import('../utils/static/system').DEFAULT_ROOT_SIZE
+  const DEFAULT_SENSOR_TTYPE: typeof import('../utils/static/index').DEFAULT_SENSOR_TTYPE
+  const DEFAULT_TABLE_TOTAL: typeof import('../utils/static/element').DEFAULT_TABLE_TOTAL
+  const DIGITAL_TWIN_TIMER_INTERVAL: typeof import('../utils/static/index').DIGITAL_TWIN_TIMER_INTERVAL
+  const ELE_TREE_NODE_LEVEL: typeof import('../utils/static/system').ELE_TREE_NODE_LEVEL
   const EffectScope: typeof import('vue').EffectScope
+  const MODEL_TYPE: typeof import('../utils/static/index').MODEL_TYPE
+  const SENSOR_OP_MAP: typeof import('../utils/static/sensor-operations').SENSOR_OP_MAP
+  const USER_CENTER_URL: typeof import('../utils/static/index').USER_CENTER_URL
   const acceptHMRUpdate: typeof import('pinia').acceptHMRUpdate
   const computed: typeof import('vue').computed
   const createApp: typeof import('vue').createApp
@@ -27,6 +45,8 @@ declare global {
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
+  const getSensorOp: typeof import('../utils/static/sensor-operations').getSensorOp
+  const getSwitchOperation: typeof import('../utils/static/sensor-operations').getSwitchOperation
   const h: typeof import('vue').h
   const inject: typeof import('vue').inject
   const isProxy: typeof import('vue').isProxy
@@ -68,6 +88,7 @@ declare global {
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef
+  const storage: typeof import('../stores/system').storage
   const storeToRefs: typeof import('pinia').storeToRefs
   const toRaw: typeof import('vue').toRaw
   const toRef: typeof import('vue').toRef
@@ -96,6 +117,7 @@ declare global {
   const useGetShortcuts: typeof import('../utils/hooks/index').useGetShortcuts
   const useGetSuggestionTypes: typeof import('../utils/hooks/useApi').useGetSuggestionTypes
   const useId: typeof import('vue').useId
+  const useInterval: typeof import('vue-hooks-plus').useInterval
   const useLink: typeof import('vue-router').useLink
   const useLoading: typeof import('../utils/hooks/useElementPlus').useLoading
   const useModel: typeof import('vue').useModel
@@ -103,6 +125,10 @@ declare global {
   const useRouter: typeof import('vue-router').useRouter
   const useSlots: typeof import('vue').useSlots
   const useStaticAssets: typeof import('../utils/hooks/index').useStaticAssets
+  const useStoreConstant: typeof import('../stores/constant').useStoreConstant
+  const useStoreEdit: typeof import('../stores/edit').useStoreEdit
+  const useStoreSystem: typeof import('../stores/system').useStoreSystem
+  const useStoreThree: typeof import('../stores/three').useStoreThree
   const useTemplateRef: typeof import('vue').useTemplateRef
   const watch: typeof import('vue').watch
   const watchEffect: typeof import('vue').watchEffect
@@ -115,6 +141,15 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
+  export type { ActivitySubType } from '../stores/constant'
+  import('../stores/constant')
+  // @ts-ignore
   export type { type_companyList } from '../utils/hooks/useApi'
   import('../utils/hooks/useApi')
+  // @ts-ignore
+  export type { DEFAULT_SENSOR_TTYPE, DEFAULT_ALARM_LEVEL, DEFAULT_ALARM_STATUS, MODEL_TYPE, ARAM_HANDLE } from '../utils/static/index'
+  import('../utils/static/index')
+  // @ts-ignore
+  export type { ELE_TREE_NODE_LEVEL } from '../utils/static/system'
+  import('../utils/static/system')
 }

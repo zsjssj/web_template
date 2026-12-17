@@ -1,4 +1,4 @@
-import { req_getTreeData } from '@/api/modules/user';
+// import { req_getTreeData } from '@/api/modules/user';
 import {
   // req_getLedgerType,
   req_getPowerType,
@@ -14,8 +14,8 @@ import {
 } from '@/api/modules/constant';
 // import { ElMessage } from 'element-plus'
 
-import { getEnergyCategoryList, getMonitorObjectList } from '@/api/modules/position';
-import type { getMonitorObjectListRes } from '@/api/modules/position';
+// import { getEnergyCategoryList, getMonitorObjectList } from '@/api/modules/position';
+// import type { getMonitorObjectListRes } from '@/api/modules/position';
 
 const defaultOption = { immediate: true }; //默认值为true,即使用hooks时候自动获取常量数据;
 type DefaultOption = typeof defaultOption;
@@ -36,21 +36,21 @@ export type type_companyList = {
  * 获取单位信息
  * @return companyList:单位信息列表,getCompanyList:获取单位信息的函数
  * */
-export const useGetCompanyList = (option: UseHookOption = defaultOption) => {
-  const storeUser = useStoreUser();
-  const companyList = ref<type_companyList[]>();
-  async function getCompanyList() {
-    try {
-      const res = await req_getTreeData();
-      storeUser.setAdministration(res.data);
-      companyList.value = storeUser.administration as type_companyList[];
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!storeUser.administration && immediate) getCompanyList();
-  else companyList.value = storeUser.administration as type_companyList[];
-  return { companyList, getCompanyList };
-};
+// export const useGetCompanyList = (option: UseHookOption = defaultOption) => {
+//   const storeUser = useStoreUser();
+//   const companyList = ref<type_companyList[]>();
+//   async function getCompanyList() {
+//     try {
+//       const res = await req_getTreeData();
+//       storeUser.setAdministration(res.data);
+//       companyList.value = storeUser.administration as type_companyList[];
+//     } catch {}
+//   }
+//   let immediate = option.immediate ?? defaultOption.immediate;
+//   if (!storeUser.administration && immediate) getCompanyList();
+//   else companyList.value = storeUser.administration as type_companyList[];
+//   return { companyList, getCompanyList };
+// };
 
 /**
  * 获取台账类型常量信息
@@ -243,44 +243,44 @@ export const useGetAramNotify = (option: UseHookOption = defaultOption) => {
  * 获取常量信息能耗类型
  * @return energyCategory:能耗类型常量信息,getEnergyCategory:获取能耗类型常量信息的函数
  * */
-export const useGetEnergyCategory = (option: UseHookOption = defaultOption) => {
-  const energyCategory = ref<any>();
-  const store = useStoreConstant();
-  async function getEnergyCategory() {
-    try {
-      const res = await getEnergyCategoryList();
-      store.setEnergyCategory(res.data);
-      energyCategory.value = store.energyCategory;
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!store.energyCategory && immediate) getEnergyCategory();
-  else energyCategory.value = store.energyCategory;
-  return { energyCategory, getEnergyCategory };
-};
+// export const useGetEnergyCategory = (option: UseHookOption = defaultOption) => {
+//   const energyCategory = ref<any>();
+//   const store = useStoreConstant();
+//   async function getEnergyCategory() {
+//     try {
+//       const res = await getEnergyCategoryList();
+//       store.setEnergyCategory(res.data);
+//       energyCategory.value = store.energyCategory;
+//     } catch {}
+//   }
+//   let immediate = option.immediate ?? defaultOption.immediate;
+//   if (!store.energyCategory && immediate) getEnergyCategory();
+//   else energyCategory.value = store.energyCategory;
+//   return { energyCategory, getEnergyCategory };
+// };
 
 /**
  * 获取监测点位类型
  * @return energyCategory:监测点位类型常量信息,getEnergyCategory:获取监测点位常量信息的函数
  */
-export const useGetMonitorObjectList = (option: UseHookOption = defaultOption) => {
-  const monitorObjectList = ref<getMonitorObjectListRes['list'] | null>();
-  const store = useStoreConstant();
-  async function getMonitorObject() {
-    try {
-      let req = { name: '', page: 1, pageSize: 999 };
-      const res = await getMonitorObjectList(req);
-      let len = Boolean(res.data?.list?.length);
-      let val = len ? res.data.list : null;
-      store.setMonitorObjectList(val);
-      monitorObjectList.value = store.monitorObjectList as getMonitorObjectListRes['list'] | null;
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!store.monitorObjectList && immediate) getMonitorObject();
-  else monitorObjectList.value = store.monitorObjectList as getMonitorObjectListRes['list'] | null;
-  return { monitorObjectList, getMonitorObject };
-};
+// export const useGetMonitorObjectList = (option: UseHookOption = defaultOption) => {
+//   const monitorObjectList = ref<getMonitorObjectListRes['list'] | null>();
+//   const store = useStoreConstant();
+//   async function getMonitorObject() {
+//     try {
+//       let req = { name: '', page: 1, pageSize: 999 };
+//       const res = await getMonitorObjectList(req);
+//       let len = Boolean(res.data?.list?.length);
+//       let val = len ? res.data.list : null;
+//       store.setMonitorObjectList(val);
+//       monitorObjectList.value = store.monitorObjectList as getMonitorObjectListRes['list'] | null;
+//     } catch {}
+//   }
+//   let immediate = option.immediate ?? defaultOption.immediate;
+//   if (!store.monitorObjectList && immediate) getMonitorObject();
+//   else monitorObjectList.value = store.monitorObjectList as getMonitorObjectListRes['list'] | null;
+//   return { monitorObjectList, getMonitorObject };
+// };
 
 //获取优化建议类型
 export const useGetSuggestionTypes = (option: UseHookOption = defaultOption) => {

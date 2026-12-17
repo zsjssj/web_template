@@ -20,12 +20,12 @@ interface User {
 export function getUser(id: number): Promise<Api.Res<User>>;
 export function getUser(): Promise<Api.Res<UserList>>;
 export function getUser(id?: number) {
-  let url = id ? `/users/${id}` : '/users';
-  let config = { errorMsg: '', catchErrorMsg: '' } as ConfigMsg;
-  if (id) return ApiHttp.get<User>(url, { ...config, cancelKey: 'getUser' });
-  else return ApiHttp.get<UserList>(url, { ...config, cancelKey: 'getUserList' });
+  const url = id ? `/users/${id}` : '/users';
+  const config = { errorMsg: '', catchErrorMsg: '' } as ConfigMsg;
+  if (id) return ApiHttp.get<User>(url, config);
+  return ApiHttp.get<UserList>(url, config);
 }
 
 export function login(data: { username: string; password: string }) {
-  return ApiHttp.post('/login', data, { skipRefresh: true });
+  return ApiHttp.post('/login', data, {});
 }

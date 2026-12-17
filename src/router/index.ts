@@ -8,7 +8,7 @@ import { routes } from 'vue-router/auto-routes';
   name: string //路由名称
   requiresAuth: boolean //是否需要权限访问
   requiresSidebar: boolean //是否需要显示侧边栏
-  index: number //路由层级，用于动画效果判断，数值越大层级越深，子集菜单根据父级菜单递增位数：例如一：1、10，二：11、12、101、102，三：1021等
+  index: string //路由层级，用 "-" 分隔，用于动画效果判断，例如一级：'1'、'2'，二级：'1-1'、'1-2'，三级：'1-1-1'
   displayInMenu: boolean //是否在菜单中显示，默认为true
   preload:boolean //是否预加载
 */
@@ -25,29 +25,24 @@ function isInWhiteList(path: string) {
 }
 
 router.beforeEach((to) => {
-  const storeUser = useStoreUser();
-  // 白名单页面直接放行
-  if (isInWhiteList(to.path)) return true;
-  // 未登录：重定向到登录页，并携带原目标地址以便登录后回跳
-  // if (!storeUser.isLoggedIn) {
-  //   return { path: '/login', query: to.fullPath === '/' ? undefined : { redirect: to.fullPath } };
-  // }
-  // 已登录但无权限访问：需要鉴权的路由且非管理员则拦截至首页
-  const noPermission = !storeUser.isAdmin && !storeUser.isAdminCompany;
-  if (to.meta.requiresAuth && noPermission) return { path: '/home' };
+  // const storeUser = useStoreUser();
+  // // 白名单页面直接放行
+  // if (isInWhiteList(to.path)) return true;
+  // // 未登录：重定向到登录页，并携带原目标地址以便登录后回跳
+  // // if (!storeUser.isLoggedIn) {
+  // //   return { path: '/login', query: to.fullPath === '/' ? undefined : { redirect: to.fullPath } };
+  // // }
+  // // 已登录但无权限访问：需要鉴权的路由且非管理员则拦截至首页
+  // const noPermission = !storeUser.isAdmin && !storeUser.isAdminCompany;
+  // if (to.meta.requiresAuth && noPermission) return { path: '/home' };
   return true;
 });
 
-function parsePath(index: number): number[] {
-  const str = String(index);
-  const path: number[] = [];
-  // 根节点判断：如果前两位 <= 10，则取两位，否则取一位
-  let rootLen = 1;
-  if (str.length >= 2 && Number(str.slice(0, 2)) <= 10) rootLen = 2;
-  path.push(Number(str.slice(0, rootLen))); // 一级
-  // 后续每次 +1 位
-  for (let i = rootLen + 1; i <= str.length; i++) path.push(Number(str.slice(0, i)));
-  return path;
+function parsePath(index?: string): number[] {
+  if (!index?.trim()) return [0];
+  const segments = index.trim().split('-');
+  if (segments.some((segment) => !/^\d+$/.test(segment))) return [0];
+  return segments.map(Number);
 }
 // 关键点：通过比较 toPath 和 fromPath 的关系，来判断导航类型，从而决定动画效果
 function getCommonDepth(a: number[], b: number[]) {
@@ -92,17 +87,14 @@ function resolveTransition(navType: NavType, toPath: number[], fromPath: number[
 
 router.afterEach((to, from) => {
   /*
-    目前一级菜单10个，子集菜单根据父级菜单index递增位数：例如一：1、10，二：11、12、101、102，三：1021等，
-    若后续更新一级菜单超过10个！！！，则需要重新规划index的规则，或者增加一个字段来区分一级菜单和子集菜单，
-    否则一级菜单会被误判为子集菜单，导致动画效果不正确
+    路由 index 通过 "-" 分隔层级：例如一级 '1'、'2'，二级 '1-1'、'1-2'，三级 '1-1-1'，
+    parsePath 会将其解析为 [1]、[1, 1] 这样的层级路径，用于判断导航类型和动画方向
   */
-  const toIndex = Number(to.meta.index) || 0;
-  const fromIndex = Number(from.meta.index) || 0;
-  const fromPath = parsePath(fromIndex);
-  const toPath = parsePath(toIndex);
+  const fromPath = parsePath(from.meta.index);
+  const toPath = parsePath(to.meta.index);
   const navType = getNavType(toPath, fromPath);
   to.meta.transition = resolveTransition(navType, toPath, fromPath);
-  useStoreSystem().setBreadcrumb(to);
+  // useStoreSystem().setBreadcrumb(to);
 });
 
 //监听全局事件，如用户未登录、无权限、路由跳转等
