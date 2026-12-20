@@ -99,7 +99,8 @@ router.afterEach((to, from) => {
 
 //监听全局事件，如用户未登录、无权限、路由跳转等
 eventBus.on('API:ERROR_401', () => {
-  router.push({ path: '/login' });
+  if (router.currentRoute.value.path === '/login') return;
+  router.replace({ path: '/login' });
 });
 eventBus.on('API:ERROR_403', () => {
   router.push({ name: 'error403' });
