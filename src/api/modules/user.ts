@@ -27,5 +27,5 @@ export function getUser(id?: number) {
 }
 
 export function login(data: { username: string; password: string }) {
-  return ApiHttp.post('/login', data, {});
+  return ApiHttp.post('/login', data, { isNoAuth: true });
 }

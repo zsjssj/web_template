@@ -26,12 +26,13 @@ class ReqCancel {
    * 获取请求的取消 key
    *
    * 按 "METHOD 路径" 生成，相同接口的新请求会自动取消旧请求；
-   * 加入白名单的接口跳过取消机制
+   * 请求配置 isNoCancel 为 true 时自动加入白名单，命中白名单的接口跳过取消机制
    */
   getKey(config: AxiosRequestConfig): string | undefined {
     const url = ReqCancel.normalizeUrl(config.url);
     if (!url) return undefined;
     const key = `${(config.method ?? 'GET').toUpperCase()} ${url}`;
+    if (config.isNoCancel) this.addNoCancel(key);
     if (ReqCancel.noCancel.has(key) || ReqCancel.noCancel.has(url)) return undefined;
     return key;
   }

@@ -23,7 +23,7 @@ function clearCancelSignal(config?: RequestConfig) {
 }
 
 // 请求拦截器，在请求发送前进行处理
-// 1. 为每个请求创建取消信号（同 key 的新请求会自动取消旧请求，白名单接口除外）
+// 1. 为每个请求创建取消信号（同 key 的新请求会自动取消旧请求，isNoCancel 白名单接口除外）
 // 2. 为每个请求添加唯一的 X-Request-ID 用于追踪
 // 3. 显示全局加载状态
 function requestInterceptor(config: InternalAxiosRequestConfig) {
@@ -36,13 +36,13 @@ function requestInterceptor(config: InternalAxiosRequestConfig) {
 }
 
 // 响应错误拦截器，处理请求失败的情况
-// 1. 处理 401 认证失败：直接跳转登录页
+// 1. 处理 401 认证失败：直接跳转登录页（isNoAuth 白名单接口除外，如登录接口本身的 401）
 // 2. 清理加载状态并返回标准化的错误响应
 function responseError(error: AxiosError) {
   const config = error.config as RequestConfig | undefined;
   clearCancelSignal(config);
   finishLoading();
-  if (error.response?.status === 401) eventBus.emit('API:ERROR_401');
+  if (error.response?.status === 401 && !config?.isNoAuth) eventBus.emit('API:ERROR_401');
   return Promise.reject(handleError(error));
 }
 

@@ -1,0 +1,142 @@
+import type { FormItemRule } from 'element-plus';
+
+// 示例：一个页面仍是一份配置
+export type TableColumnAlign = 'left' | 'center' | 'right';
+export type TableColumnFixed = boolean | 'left' | 'right';
+
+export type TableFormFieldType =
+  | 'input'
+  | 'textarea'
+  | 'inputNumber'
+  | 'select'
+  | 'selectMany'
+  | 'radio'
+  | 'radioGroup'
+  | 'switch'
+  | 'date'
+  | 'dateRange'
+  | 'dateTime'
+  | 'time'
+  | 'cascader'
+  | 'treeSelect'
+  | 'upload'
+  | 'text';
+
+export type FieldOptionValue = string | number | boolean;
+
+export interface FieldOption {
+  label: string;
+  value: FieldOptionValue;
+  disabled?: boolean;
+  [key: string]: unknown;
+}
+
+// 支持字典 key（如 'station_type'）或静态选项列表
+export type FieldOptions = string | readonly FieldOption[];
+
+export interface FieldControlConfig {
+  type?: TableFormFieldType;
+  placeholder?: string;
+  disabled?: boolean;
+  clearable?: boolean;
+  filterable?: boolean;
+  multiple?: boolean;
+  readonly?: boolean;
+  /** input 后缀单位，如 kW、kWh */
+  unit?: string;
+  icon?: string;
+  maxlength?: number;
+  minlength?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  rows?: number;
+  attrs?: Record<string, unknown>;
+}
+
+export interface TableConfig<Row extends object = Record<string, unknown>> {
+  type?: 'selection' | 'index' | 'expand';
+  width?: string | number;
+  minWidth?: string | number;
+  align?: TableColumnAlign;
+  headerAlign?: TableColumnAlign;
+  fixed?: TableColumnFixed;
+  sortable?: boolean | 'custom';
+  showOverflowTooltip?: boolean;
+  slot?: boolean;
+  hidden?: boolean;
+  formatter?: (row: Row, column: unknown, cellValue: unknown, index: number) => unknown;
+  attrs?: Record<string, unknown>;
+}
+
+export interface SearchConfig extends FieldControlConfig {
+  order?: number;
+  span?: number;
+  slot?: boolean;
+  hidden?: boolean;
+}
+
+//表单校验触发类型
+export type FormValidateTrigger = string | string[];
+//表单校验类型
+export type FormValidateType = 'required' | 'email' | 'url' | 'number' | 'date' | 'array';
+//表单校验配置
+export interface FormValidateConfig {
+  required?: boolean;
+  type?: FormValidateType;
+  trigger?: FormValidateTrigger;
+  message?: string;
+  validator?: FormItemRule['validator'];
+  validatorMsg?: string;
+  rules?: FormItemRule[];
+  email?: boolean;
+  emailMsg?: string;
+  mobile?: boolean;
+  mobileMsg?: string;
+  url?: boolean;
+  urlMsg?: string;
+  number?: boolean;
+  numberMsg?: string;
+  date?: boolean;
+  dateMsg?: string;
+  array?: boolean;
+  arrayMsg?: string;
+  select?: boolean;
+  selectMsg?: string;
+  min?: number;
+  minMsg?: string;
+  max?: number;
+  maxMsg?: string;
+  len?: number;
+  lenMsg?: string;
+  pattern?: RegExp | string;
+  patternMsg?: string;
+}
+
+export type FormValidate = FormValidateConfig | FormItemRule[];
+export interface FormConfig extends FieldControlConfig {
+  order?: number;
+  span?: number;
+  slot?: boolean;
+  hidden?: boolean;
+  formLabel?: string;
+  validate?: FormValidate;
+}
+
+export interface TableForm<Row extends object = Record<string, unknown>, TDefault = unknown> {
+  label: string;
+  prop: Extract<keyof Row, string>;
+  default?: TDefault;
+  options?: FieldOptions;
+  table?: TableConfig<Row>;
+  search?: SearchConfig;
+  form?: FormConfig;
+}
+
+// 配置是一个数组，这个数组的类型就是 TableFormConfig
+export type TableFormConfig<Row extends object = Record<string, unknown>> = Array<TableForm<Row>>;
+
+export function defineTableConfig<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row>): TableFormConfig<Row> {
+  return config;
+}
