@@ -1,5 +1,5 @@
-import { computed, onBeforeMount, reactive, ref, toValue } from 'vue';
-import type { MaybeRefOrGetter, Ref } from 'vue';
+// import { computed, onBeforeMount, reactive, ref, toValue } from 'vue';
+// import type { MaybeRefOrGetter, Ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import type { FormInstance } from 'element-plus';
 import type { TableFormConfig } from '@/components/common/config';
@@ -7,7 +7,6 @@ import { cloneDefaultValue, getParams } from '@/utils/dataControl';
 import { createValidator } from '@/utils/validate';
 
 export type CrudRowKey = string | number;
-
 export interface CrudListData<Row> {
   list?: Row[];
   records?: Row[];
@@ -16,16 +15,12 @@ export interface CrudListData<Row> {
 }
 
 export type CrudListResult<Row> = Row[] | CrudListData<Row>;
-
-export type CrudResponse<T> = T | { data?: T; code?: number; msg?: string; message?: string };
-
 export type CrudQuery = Record<string, unknown>;
-
 export type CrudDeleteTarget<Row> = Partial<Row> | Array<Partial<Row> | CrudRowKey> | CrudRowKey;
 
 export interface CrudApi<Row> {
-  list(params: CrudQuery): Promise<CrudResponse<CrudListResult<Row>>>;
-  detail?(target: Partial<Row> | CrudRowKey): Promise<CrudResponse<Row>>;
+  list(params: CrudQuery): Promise<Api.Res<CrudListResult<Row>>>;
+  detail?(target: Partial<Row> | CrudRowKey): Promise<Api.Res<Row>>;
   create?(data: Record<string, unknown>): Promise<unknown>;
   update?(data: Record<string, unknown>): Promise<unknown>;
   remove?(target: CrudDeleteTarget<Row>): Promise<unknown>;
@@ -56,7 +51,7 @@ export interface CrudDeleteOptions {
   callBack?: (res: unknown) => void | Promise<void>;
 }
 
-function unwrapResponse<T>(response: CrudResponse<T>): T | undefined {
+function unwrapResponse<T>(response: Api.Res<T>): T | undefined {
   if (response && typeof response === 'object' && !Array.isArray(response) && 'data' in response) {
     return (response as { data?: T }).data;
   }
@@ -312,9 +307,7 @@ export function useCrud<Row extends object = Record<string, unknown>>(options: U
   };
 
   onBeforeMount(() => {
-    if (options.immediate !== false) {
-      reloadList();
-    }
+    if (options.immediate !== false) reloadList();
   });
 
   return {

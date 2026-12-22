@@ -7,7 +7,7 @@ export function req_getAlarmLevel() {
 }
 /**获取文件类型常量 */
 export function req_getFileType() {
-  return ApiHttp.get<any[]>(`/constant/resources/file-type`, {});
+  return ApiHttp.get<Array<{ label: string; id: number }>>(`/constant/resources/file-type`, {});
 }
 /**获取空间类型常量 */
 export function req_getLedgerType() {
@@ -25,11 +25,11 @@ export function req_getSensorType() {
 }
 /**获取台账字典项常量 */
 export function req_getLedgerNodeDictionary() {
-  return ApiHttp.get<any[]>(`/constant/resources/ledger-node-dictionary`, {});
+  return ApiHttp.get<Record<string, any>>(`/constant/resources/ledger-node-dictionary`, {});
 }
 /**获取各类传感器可设置的阈值的字段 */
 export function req_getDataTypeField() {
-  return ApiHttp.get<any[]>(`/constant/resources/data-type-field`, {});
+  return ApiHttp.get<Record<string, any>>(`/constant/resources/data-type-field`, {});
 }
 /**获取告警类型 */
 export function req_getAlarmType() {

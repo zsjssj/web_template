@@ -12,6 +12,7 @@ import {
   req_getAramNotify,
   req_getSuggestionTypes
 } from '@/api/modules/constant';
+import type { Ref, UnwrapRef } from 'vue';
 // import { ElMessage } from 'element-plus'
 
 // import { getEnergyCategoryList, getMonitorObjectList } from '@/api/modules/position';
@@ -20,6 +21,47 @@ import {
 const defaultOption = { immediate: true }; //默认值为true,即使用hooks时候自动获取常量数据;
 type DefaultOption = typeof defaultOption;
 type UseHookOption = Partial<DefaultOption>; //定义hooks的一些配置,如immediate是否立即执行
+
+type ConstantStore = ReturnType<typeof useStoreConstant>;
+type ConstantResourceConfig<TRes, TData, TStore = ConstantStore> = {
+  request: () => Promise<Api.Res<TRes>>;
+  read: (store: TStore) => TData | undefined;
+  write: (store: TStore, data: TData) => void;
+  transform?: (data: TRes) => TData; //接口数据类型与store类型不一致时，进行数据处理
+};
+// 剥离 Promise<Api.Res<>>，得到 T
+type UnwrapPromiseApi<P> = P extends Promise<Api.Res<infer R>> ? R : never;
+
+function useConstantResource<TRes, TData = TRes>({ request, read, write, transform }: ConstantResourceConfig<TRes, TData>, option: UseHookOption = defaultOption) {
+  const store = useStoreConstant();
+  const data = ref<TData>();
+  async function refresh() {
+    try {
+      const res = await request();
+      write(store, transform ? transform(res.data) : (res.data as unknown as TData));
+      data.value = read(store);
+    } catch {}
+  }
+  const immediate = option.immediate ?? defaultOption.immediate;
+  const cached = read(store);
+  if (!cached && immediate) void refresh();
+  else data.value = cached;
+  return { data, refresh };
+}
+
+type ConstantHookResult<TData, K extends string, F extends string> = {
+  // [P in K]: Ref<UnwrapRef<TData> | undefined>;
+  [P in K]: Ref<TData | undefined>;
+} & {
+  [P in F]: () => Promise<void>;
+};
+
+function createConstantHook<const K extends string, const F extends string, TRes, TData = TRes>(config: ConstantResourceConfig<TRes, TData> & { key: K; getter: F }) {
+  return (option: UseHookOption = defaultOption) => {
+    const { data, refresh } = useConstantResource(config, option);
+    return { [config.key]: data, [config.getter]: refresh } as ConstantHookResult<TData, K, F>;
+  };
+}
 
 export type type_companyList = {
   Node?: any;
@@ -56,27 +98,20 @@ export type type_companyList = {
  * 获取台账类型常量信息
  * @return ledgerType:台账类型信息列表,getLedgerType:获取台账类型信息的函数
  * */
-export const useGetLedgerType = (option: UseHookOption = defaultOption) => {
-  const store = useStoreConstant();
-  const ledgerType = ref<any>();
-  async function getLedgerType() {
-    try {
-      const res = await req_getLedgerNodeDictionary();
-      store.setSpaceAssetTypes(res.data);
-      ledgerType.value = store.spaceAssetTypes;
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!store.spaceAssetTypes && immediate) getLedgerType();
-  else ledgerType.value = store.spaceAssetTypes;
-  return { ledgerType, getLedgerType };
-};
+type ResGetLedgerNodeDictionary = UnwrapPromiseApi<ReturnType<typeof req_getLedgerNodeDictionary>>;
+export const useGetLedgerType = createConstantHook<'ledgerType', 'getLedgerType', ResGetLedgerNodeDictionary, Record<string, any>>({
+  key: 'ledgerType',
+  getter: 'getLedgerType',
+  request: req_getLedgerNodeDictionary,
+  read: (s) => s.fileTypes,
+  write: (s, v) => s.setFileTypes(v)
+});
 
 /**
  * 获取电力类型常量信息
  * @return energyPowerType:电力类型信息列表,getEnergyPowerType:获取电力类型信息的函数
  * */
-export const useGetEnergyPowerType = (option: UseHookOption = defaultOption) => {
+export const useGetEnergyPowerType1 = (option: UseHookOption = defaultOption) => {
   const store = useStoreConstant();
   const energyPowerType = ref<any>();
   async function getEnergyPowerType() {
@@ -91,6 +126,14 @@ export const useGetEnergyPowerType = (option: UseHookOption = defaultOption) => 
   else energyPowerType.value = store.energyPowerTypes;
   return { energyPowerType, getEnergyPowerType };
 };
+type ResGetPowerType = UnwrapPromiseApi<ReturnType<typeof req_getLedgerNodeDictionary>>;
+export const useGetEnergyPowerType = createConstantHook<'energyPowerType', 'getEnergyPowerType', ResGetPowerType, ResGetPowerType>({
+  key: 'energyPowerType',
+  getter: 'getEnergyPowerType',
+  request: req_getPowerType,
+  read: (s) => s.energyPowerTypes,
+  write: (s, v) => s.setEnergyPowerTypes(v)
+});
 
 /**
  * 获取传感器类型常量信息
@@ -141,41 +184,52 @@ export const useGetAlarmLevel = (option: UseHookOption = defaultOption) => {
  * 获取文件类型常量信息
  * @return fileType:文件类型信息列表,getFileType:获取文件类型信息的函数
  * */
-export const useGetFileType = (option: UseHookOption = defaultOption) => {
-  const fileType = ref<any>();
-  const store = useStoreConstant();
-
-  async function getFileType() {
-    try {
-      const res = await req_getFileType();
-      store.setFileTypes(res.data);
-      fileType.value = store.fileTypes;
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!store.fileTypes && immediate) getFileType();
-  else fileType.value = store.fileTypes;
-  return { fileType, getFileType };
-};
+// export const useGetFileType = (option: UseHookOption = defaultOption) => {
+//   type InnerT = UnwrapPromiseApi<ReturnType<typeof req_getFileType>>;
+//   const { data, refresh } = useConstantResource<InnerT, Record<string, any>>(
+//     {
+//       request: req_getFileType,
+//       read: (s) => s.fileTypes,
+//       write: (s, v) => s.setFileTypes(v),
+//       transform: (v) =>
+//         v.reduce<Record<number, string>>((acc, el) => {
+//           acc[el.id] = el.label;
+//           return acc;
+//         }, {})
+//     },
+//     option
+//   );
+//   return { fileType: data, getFileType: refresh };
+// };
+type ResGetFile = UnwrapPromiseApi<ReturnType<typeof req_getFileType>>;
+export const useGetFileType = createConstantHook<'fileType', 'getFileType', ResGetFile, Record<string, any>>({
+  key: 'fileType',
+  getter: 'getFileType',
+  request: req_getFileType,
+  read: (s) => s.fileTypes,
+  write: (s, v) => s.setFileTypes(v),
+  transform: (v) =>
+    v.reduce<Record<number, string>>((acc, el) => {
+      acc[el.id] = el.label;
+      return acc;
+    }, {})
+});
 
 /**
  * 获取数据类型字段常量信息
  * @return dataTypeField:数据类型字段信息列表,getDataTypeField:获取数据类型字段信息的函数
  * */
 export const useGetDataTypeField = (option: UseHookOption = defaultOption) => {
-  const dataTypeField = ref<any>();
-  const store = useStoreConstant();
-  async function getDataTypeField() {
-    try {
-      const res = await req_getDataTypeField();
-      store.setDataTypeField(res.data);
-      dataTypeField.value = store.dataTypeField;
-    } catch {}
-  }
-  let immediate = option.immediate ?? defaultOption.immediate;
-  if (!store.dataTypeField && immediate) getDataTypeField();
-  else dataTypeField.value = store.dataTypeField;
-  return { dataTypeField, getDataTypeField };
+  type InnerT = UnwrapPromiseApi<ReturnType<typeof req_getDataTypeField>>;
+  const { data, refresh } = useConstantResource<InnerT>(
+    {
+      request: req_getDataTypeField,
+      read: (s) => s.fileTypes,
+      write: (s, v) => s.setFileTypes(v)
+    },
+    option
+  );
+  return { dataTypeField: data, getDataTypeField: refresh };
 };
 
 /**

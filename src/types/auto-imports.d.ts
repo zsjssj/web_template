@@ -148,6 +148,9 @@ declare global {
   export type { type_companyList } from '../utils/hooks/useApi'
   import('../utils/hooks/useApi')
   // @ts-ignore
+  export type { CrudRowKey, CrudListData, CrudListResult, CrudResponse, CrudQuery, CrudDeleteTarget, CrudApi, UseCrudOptions, CrudSubmitOptions, CrudDeleteOptions } from '../utils/hooks/useCrud'
+  import('../utils/hooks/useCrud')
+  // @ts-ignore
   export type { DEFAULT_SENSOR_TTYPE, DEFAULT_ALARM_LEVEL, DEFAULT_ALARM_STATUS, MODEL_TYPE, ARAM_HANDLE } from '../utils/static/index'
   import('../utils/static/index')
   // @ts-ignore

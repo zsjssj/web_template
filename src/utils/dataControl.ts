@@ -9,12 +9,8 @@ export interface TableFormParams<Row extends object = Record<string, unknown>> {
 }
 
 export function cloneDefaultValue<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((item) => cloneDefaultValue(item)) as unknown as T;
-  }
-  if (value instanceof Date) {
-    return new Date(value.getTime()) as unknown as T;
-  }
+  if (Array.isArray(value)) return value.map((item) => cloneDefaultValue(item)) as unknown as T;
+  if (value instanceof Date) return new Date(value.getTime()) as unknown as T;
   if (value && typeof value === 'object') {
     const prototype = Object.getPrototypeOf(value);
     if (prototype === Object.prototype || prototype === null) {
@@ -48,24 +44,15 @@ export function getParams<Row extends object = Record<string, unknown>>(tableCon
 
   tableConfig.forEach((item, index) => {
     if (!item || typeof item !== 'object' || !item.prop) return;
-
     if (item.search) {
       search[item.prop] = normalizeDefaultValue(item.default);
-      if (!item.search.hidden) {
-        searchFields.push({ item, order: item.search.order ?? 0, index });
-      }
+      if (!item.search.hidden) searchFields.push({ item, order: item.search.order ?? 0, index });
     }
-
     if (item.form) {
       form[item.prop] = normalizeDefaultValue(item.default);
-      if (!item.form.hidden) {
-        formFields.push({ item, order: item.form.order ?? 0, index });
-      }
+      if (!item.form.hidden) formFields.push({ item, order: item.form.order ?? 0, index });
     }
-
-    if (item.table && !item.table.hidden) {
-      tableFields.push(item);
-    }
+    if (item.table && !item.table.hidden) tableFields.push(item);
   });
 
   return {

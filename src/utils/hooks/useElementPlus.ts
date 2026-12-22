@@ -1,4 +1,4 @@
-import { type FormInstance } from 'element-plus'
+import { type FormInstance } from 'element-plus';
 
 /**
  * useDialog hook dialog状态管理
@@ -9,17 +9,17 @@ import { type FormInstance } from 'element-plus'
  * closeDialog();
  */
 export const useDialog = () => {
-  let dialog = ref<{ title: string; visible: boolean }>({ title: '', visible: false })
+  let dialog = ref<{ title: string; visible: boolean }>({ title: '', visible: false });
   function openDialog(title: string) {
-    dialog.value.title = title
-    dialog.value.visible = true
+    dialog.value.title = title;
+    dialog.value.visible = true;
   }
   function closeDialog(resetTitle = false) {
-    dialog.value.visible = false
-    if (resetTitle) dialog.value.title = ''
+    dialog.value.visible = false;
+    if (resetTitle) dialog.value.title = '';
   }
-  return { dialog, openDialog, closeDialog }
-}
+  return { dialog, openDialog, closeDialog };
+};
 
 /**
  * useLoading hook loading状态管理
@@ -33,16 +33,15 @@ export const useDialog = () => {
  * setLoading(false);
  */
 export function useLoading(title = '加载中...', initialValue = false) {
-  const isLoading = ref<{ title: string; visible: boolean }>({
-    title: title,
-    visible: initialValue
-  })
+  type LoadInfo = { title: string; visible: boolean };
+  const isLoading = ref<LoadInfo>({ title: title, visible: initialValue });
   function setLoading(state: boolean, title1: string = title) {
-    isLoading.value.visible = state
-    if (state) isLoading.value.title = title1
+    isLoading.value.visible = state;
+    if (state) isLoading.value.title = title1;
   }
-  return { isLoading, setLoading }
+  return { isLoading, setLoading };
 }
+// const { isLoading, setLoading } = useLoading();
 
 /**
  * useForm hook 表单校验问题，实例化问题
@@ -55,12 +54,12 @@ export function useLoading(title = '加载中...', initialValue = false) {
  * });
  */
 export function useForm(refName: string = 'elFormRef') {
-  const elFormRef = useTemplateRef<FormInstance>(refName)
+  const elFormRef = useTemplateRef<FormInstance>(refName);
   function onSubmit(callback: () => void) {
     elFormRef.value!.validate((valid) => {
-      if (!valid) return
-      callback()
-    })
+      if (!valid) return;
+      callback();
+    });
   }
-  return { elFormRef, onSubmit }
+  return { elFormRef, onSubmit };
 }

@@ -36,6 +36,8 @@ export type FieldOptions = string | readonly FieldOption[];
 
 export interface FieldControlConfig {
   type?: TableFormFieldType;
+  /** 覆盖字段顶层 options，供 search/form 单独指定选项 */
+  options?: FieldOptions;
   placeholder?: string;
   disabled?: boolean;
   clearable?: boolean;
@@ -52,10 +54,16 @@ export interface FieldControlConfig {
   step?: number;
   precision?: number;
   rows?: number;
+  /** 日期/时间显示格式 */
+  format?: string;
+  /** 日期/时间绑定值格式 */
+  valueFormat?: string;
   attrs?: Record<string, unknown>;
 }
 
-export interface TableConfig<Row extends object = Record<string, unknown>> {
+export interface TableColumnConfig<Row extends object = Record<string, unknown>> {
+  label?: string;
+  prop?: Extract<keyof Row, string>;
   type?: 'selection' | 'index' | 'expand';
   width?: string | number;
   minWidth?: string | number;
@@ -68,7 +76,11 @@ export interface TableConfig<Row extends object = Record<string, unknown>> {
   hidden?: boolean;
   formatter?: (row: Row, column: unknown, cellValue: unknown, index: number) => unknown;
   attrs?: Record<string, unknown>;
+  /** 多级表头子列 */
+  children?: TableColumnConfig<Row>[];
 }
+
+export interface TableConfig<Row extends object = Record<string, unknown>> extends TableColumnConfig<Row> {}
 
 export interface SearchConfig extends FieldControlConfig {
   order?: number;
@@ -139,4 +151,44 @@ export type TableFormConfig<Row extends object = Record<string, unknown>> = Arra
 
 export function defineTableConfig<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row>): TableFormConfig<Row> {
   return config;
+}
+
+export interface NormalizedOption {
+  label: string;
+  value: any;
+  disabled?: boolean;
+}
+
+/**
+ * 解析字段选项：options 为字符串时从字典中读取，否则使用静态数组
+ */
+export function resolveFieldOptions(options: FieldOptions | undefined, dict: Record<string, unknown> = {}): any[] {
+  if (!options) return [];
+  if (typeof options === 'string') {
+    const list = dict[options];
+    return Array.isArray(list) ? [...list] : [];
+  }
+  return Array.isArray(options) ? [...options] : [];
+}
+
+/**
+ * 统一选项结构，兼容 { label, value }、字典项 { dictLabel, dictValue } 以及原始值
+ */
+export function normalizeFieldOptions(rawOptions: readonly unknown[] = []): NormalizedOption[] {
+  return rawOptions.map((item) => {
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, any>;
+      const value = record.value ?? record.dictValue ?? record.id ?? record.code ?? '';
+      const label = record.label ?? record.dictLabel ?? record.name ?? String(value);
+      return {
+        label: String(label),
+        value,
+        disabled: Boolean(record.disabled)
+      };
+    }
+    return {
+      label: String(item),
+      value: item
+    };
+  });
 }
