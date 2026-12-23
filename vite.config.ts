@@ -16,7 +16,7 @@ export default defineConfig({
       routesFolder: [{ src: 'src/views', path: '' }],
       dts: './src/types/typed-router.d.ts',
       extensions: ['.vue'],
-      exclude: ['**/utils/**', '**/components/**', '**/views/**/components/**'] //排除components文件夹下的文件，避免被当做路由处理
+      exclude: ['**/utils/**', '**/config/**', '**/components/**'] //排除components文件夹下的文件，避免被当做路由处理
     }),
     vue(),
     // vueDevTools(),

@@ -1,5 +1,6 @@
 import type { FormItemRule } from 'element-plus';
-import type { FormValidateConfig, TableForm, TableFormConfig, TableFormFieldType } from '@/components/common/config';
+import type { FormFieldConfig, FormValidateConfig, TableFormConfig, TableFormFieldType } from '@/components/common/config';
+import { resolveFieldConfig } from '@/utils/dataControl';
 
 export type FormRules = Record<string, FormItemRule[]>;
 
@@ -18,153 +19,121 @@ const CHANGE_FIELD_TYPES: ReadonlySet<TableFormFieldType> = new Set([
   'upload'
 ]);
 
-function getDefaultTrigger<Row extends object>(item: TableForm<Row>): 'blur' | 'change' {
-  const type = item.form?.type;
-  return type && CHANGE_FIELD_TYPES.has(type) ? 'change' : 'blur';
+function getDefaultTrigger(type: TableFormFieldType): 'blur' | 'change' {
+  return CHANGE_FIELD_TYPES.has(type) ? 'change' : 'blur';
 }
 
-function getRequiredMessage<Row extends object>(item: TableForm<Row>): string {
-  const type = item.form?.type;
-  const action = type && CHANGE_FIELD_TYPES.has(type) ? '请选择' : '请输入';
-  return `${action}${item.label}`;
+function getRequiredMessage(label: string, type: TableFormFieldType): string {
+  return `${CHANGE_FIELD_TYPES.has(type) ? '请选择' : '请输入'}${label}`;
 }
 
-function buildFieldRules<Row extends object>(item: TableForm<Row>, validate: FormValidateConfig): FormItemRule[] {
+function buildRules(form: FormFieldConfig, label: string, validate: FormValidateConfig): FormItemRule[] {
+  const type = form.type ?? 'input';
+  const defaultTrigger = validate.trigger ?? getDefaultTrigger(type);
   const rules: FormItemRule[] = [];
-  const trigger = validate.trigger ?? getDefaultTrigger(item);
-  const fallbackMessage = (suffix: string) => `${item.label}${suffix}`;
+  const add = (rule: FormItemRule) => rules.push({ trigger: defaultTrigger, ...rule });
+  const suffix = (text: string) => `${label}${text}`;
 
   if (validate.required || validate.type === 'required') {
-    rules.push({
-      required: true,
-      message: validate.message || getRequiredMessage(item),
-      trigger
-    });
+    add({ required: true, message: validate.message || getRequiredMessage(label, type) });
   }
 
   if (validate.email || validate.type === 'email') {
-    rules.push({
-      type: 'email',
-      message: validate.emailMsg || fallbackMessage('格式不正确'),
-      trigger
-    });
+    add({ type: 'email', message: validate.emailMsg || suffix('格式不正确') });
   }
 
   if (validate.mobile) {
-    rules.push({
-      pattern: /^1[3-9]\d{9}$/,
-      message: validate.mobileMsg || '请输入正确的手机号码',
-      trigger
-    });
+    add({ pattern: /^1[3-9]\d{9}$/, message: validate.mobileMsg || '请输入正确的手机号码' });
   }
 
   if (validate.url || validate.type === 'url') {
-    rules.push({
-      type: 'url',
-      message: validate.urlMsg || fallbackMessage('格式不正确'),
-      trigger
-    });
+    add({ type: 'url', message: validate.urlMsg || suffix('格式不正确') });
   }
 
   if (validate.number || validate.type === 'number') {
-    rules.push({
-      type: 'number',
-      message: validate.numberMsg || fallbackMessage('必须为数字'),
-      trigger
-    });
+    add({ type: 'number', message: validate.numberMsg || suffix('必须为数字') });
   }
 
   if (validate.date || validate.type === 'date') {
-    rules.push({
-      type: 'date',
-      message: validate.dateMsg || fallbackMessage('格式不正确'),
-      trigger: validate.trigger ?? 'change'
-    });
+    add({ type: 'date', message: validate.dateMsg || suffix('格式不正确'), trigger: validate.trigger ?? 'change' });
   }
 
   if (validate.array || validate.type === 'array') {
-    rules.push({
-      type: 'array',
-      message: validate.arrayMsg || `请至少选择一项${item.label}`,
-      trigger: validate.trigger ?? 'change'
-    });
+    add({ type: 'array', message: validate.arrayMsg || `请至少选择一项${label}`, trigger: validate.trigger ?? 'change' });
   }
 
   if (validate.select) {
-    rules.push({
-      required: true,
-      message: validate.selectMsg || getRequiredMessage(item),
-      trigger: validate.trigger ?? 'change'
-    });
+    add({ required: true, message: validate.selectMsg || getRequiredMessage(label, type), trigger: validate.trigger ?? 'change' });
   }
 
   if (validate.min !== undefined) {
-    rules.push({
-      min: validate.min,
-      message: validate.minMsg || fallbackMessage(`至少${validate.min}个字符`),
-      trigger
-    });
+    add({ min: validate.min, message: validate.minMsg || suffix(`至少${validate.min}个字符`) });
   }
 
   if (validate.max !== undefined) {
-    rules.push({
-      max: validate.max,
-      message: validate.maxMsg || fallbackMessage(`最多${validate.max}个字符`),
-      trigger
-    });
+    add({ max: validate.max, message: validate.maxMsg || suffix(`最多${validate.max}个字符`) });
   }
 
   if (validate.len !== undefined) {
-    rules.push({
-      len: validate.len,
-      message: validate.lenMsg || fallbackMessage(`必须${validate.len}个字符`),
-      trigger
-    });
+    add({ len: validate.len, message: validate.lenMsg || suffix(`必须${validate.len}个字符`) });
   }
 
   if (validate.pattern) {
-    rules.push({
+    add({
       pattern: validate.pattern instanceof RegExp ? validate.pattern : new RegExp(validate.pattern),
-      message: validate.patternMsg || fallbackMessage('格式不正确'),
-      trigger
+      message: validate.patternMsg || suffix('格式不正确')
     });
   }
 
   if (validate.validator) {
-    rules.push({
+    add({
       validator: validate.validator,
-      ...(validate.validatorMsg ? { message: validate.validatorMsg } : {}),
-      trigger
+      ...(validate.validatorMsg ? { message: validate.validatorMsg } : {})
     });
   }
 
   if (validate.rules?.length) {
-    rules.push(...validate.rules.map((rule) => ({ trigger, ...rule })));
+    rules.push(...validate.rules.map((rule) => ({ trigger: defaultTrigger, ...rule })));
   }
 
   return rules;
 }
 
 /**
- * 根据 TableForm 配置生成 Element Plus 表单校验规则
+ * 根据页面字段配置生成 Element Plus 表单校验规则。
+ * 只读取字段的 form 视图配置，自动继承顶层 type / label 等共享属性。
  */
 export function createValidator<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row> = []): FormRules {
   const rules: FormRules = {};
+  if (!Array.isArray(config)) return rules;
 
-  if (!Array.isArray(config)) {
-    return rules;
-  }
+  config.forEach((raw) => {
+    if (!raw?.prop) return;
 
-  config.forEach((item) => {
-    const validate = item?.form?.validate;
-    if (!validate) return;
+    const form = resolveFieldConfig(raw, 'form');
+    if (!form) return;
 
-    const fieldRules = Array.isArray(validate)
-      ? validate.map((rule) => ({ trigger: getDefaultTrigger(item), ...rule }))
-      : buildFieldRules(item, validate);
+    const type = form.type ?? 'input';
+    const label = form.label ?? raw.label;
+    const validate = form.validate;
+    let fieldRules: FormItemRule[];
+
+    if (Array.isArray(validate)) {
+      const trigger = getDefaultTrigger(type);
+      fieldRules = validate.map((rule) => ({ trigger, ...rule }));
+      if (form.required && !validate.some((rule) => rule.required)) {
+        fieldRules.unshift({ required: true, message: getRequiredMessage(label, type), trigger });
+      }
+    } else {
+      if (!validate && form.required === undefined) return;
+      fieldRules = buildRules(form, label, {
+        ...validate,
+        ...(form.required !== undefined ? { required: form.required } : {})
+      });
+    }
 
     if (fieldRules.length) {
-      rules[item.prop] = fieldRules;
+      rules[raw.prop] = fieldRules;
     }
   });
 

@@ -1,11 +1,51 @@
-import type { TableForm, TableFormConfig } from '@/components/common/config';
+import type {
+  FieldConfig,
+  FieldOptions,
+  FormFieldConfig,
+  SearchFieldConfig,
+  TableColumnConfig,
+  TableForm,
+  TableFormConfig,
+  TableFormFieldType
+} from '@/components/common/config';
 
-export interface TableFormParams<Row extends object = Record<string, unknown>> {
+export type FormMode = 'search' | 'form';
+
+export interface NormalizedOption {
+  label: string;
+  value: any;
+  disabled?: boolean;
+}
+
+/** search / form 字段解析结果：字段共享配置 + 视图差异 + 控件默认值 */
+export interface ResolvedField<Row extends object = Record<string, unknown>> extends FormFieldConfig {
+  /** 原始字段定义 */
+  raw: TableForm<Row>;
+  prop: Extract<keyof Row, string>;
+  label: string;
+  type: TableFormFieldType;
+  order: number;
+  attrs: Record<string, any>;
+  /** 选项原始数组 */
+  rawOptions: any[];
+  /** 归一化选项 { label, value, disabled } */
+  normalizedOptions: NormalizedOption[];
+}
+
+/** table 列解析结果 */
+export interface ResolvedColumn<Row extends object = Record<string, unknown>> extends TableColumnConfig<Row> {
+  /** 原始字段定义 */
+  raw: TableForm<Row>;
+  prop: Extract<keyof Row, string>;
+  label: string;
+  /** 归一化选项，用于单元格值回显 */
+  normalizedOptions: NormalizedOption[];
+}
+
+/** 由字段配置生成的默认数据模型 */
+export interface TableFormParams {
   search: Record<string, unknown>;
   form: Record<string, unknown>;
-  tableConfig: Array<TableForm<Row>>;
-  searchConfig: Array<TableForm<Row>>;
-  formConfig: Array<TableForm<Row>>;
 }
 
 export function cloneDefaultValue<T>(value: T): T {
@@ -24,42 +64,185 @@ export function normalizeDefaultValue(value: unknown): unknown {
   return value === undefined ? '' : cloneDefaultValue(value);
 }
 
-function sortFields<Row extends object>(fields: Array<{ item: TableForm<Row>; order: number; index: number }>): Array<TableForm<Row>> {
-  return fields.sort((a, b) => a.order - b.order || a.index - b.index).map(({ item }) => item);
+const SELECT_LIKE_TYPES: ReadonlySet<TableFormFieldType> = new Set([
+  'select',
+  'selectMany',
+  'radio',
+  'radioGroup',
+  'date',
+  'dateRange',
+  'dateTime',
+  'time',
+  'cascader',
+  'treeSelect',
+  'upload'
+]);
+
+const DEFAULT_DATE_FORMATS: Partial<Record<TableFormFieldType, { format: string; valueFormat: string }>> = {
+  date: { format: 'YYYY-MM-DD', valueFormat: 'YYYY-MM-DD' },
+  dateTime: { format: 'YYYY-MM-DD HH:mm:ss', valueFormat: 'YYYY-MM-DD HH:mm:ss' },
+  dateRange: { format: 'YYYY-MM-DD', valueFormat: 'YYYY-MM-DD' },
+  time: { format: 'HH:mm:ss', valueFormat: 'HH:mm:ss' }
+};
+
+function getDefaultPlaceholder(label: string, type: TableFormFieldType): string | undefined {
+  if (!label || type === 'switch' || type === 'text') return undefined;
+  return `${SELECT_LIKE_TYPES.has(type) ? '请选择' : '请输入'}${label}`;
 }
 
 /**
- * 将一份 TableForm 配置转换为页面运行时需要的默认数据与各区域配置
+ * 解析选项：options 为字符串时从字典中读取，为数组时直接使用。
  */
-export function getParams<Row extends object = Record<string, unknown>>(tableConfig: TableFormConfig<Row> = []): TableFormParams<Row> {
-  const search: Record<string, unknown> = {};
-  const form: Record<string, unknown> = { id: '' };
-  const tableFields: Array<TableForm<Row>> = [];
-  const searchFields: Array<{ item: TableForm<Row>; order: number; index: number }> = [];
-  const formFields: Array<{ item: TableForm<Row>; order: number; index: number }> = [];
-
-  if (!Array.isArray(tableConfig)) {
-    return { search, form, tableConfig: [], searchConfig: [], formConfig: [] };
+export function resolveFieldOptions(options: FieldOptions | undefined, dict: Record<string, unknown> = {}): any[] {
+  if (!options) return [];
+  if (typeof options === 'string') {
+    const list = dict[options];
+    return Array.isArray(list) ? [...list] : [];
   }
+  return Array.isArray(options) ? [...options] : [];
+}
 
-  tableConfig.forEach((item, index) => {
-    if (!item || typeof item !== 'object' || !item.prop) return;
-    if (item.search) {
-      search[item.prop] = normalizeDefaultValue(item.default);
-      if (!item.search.hidden) searchFields.push({ item, order: item.search.order ?? 0, index });
+/**
+ * 统一选项结构，兼容 { label, value }、字典项 { dictLabel, dictValue } 以及原始值。
+ */
+export function normalizeFieldOptions(rawOptions: readonly unknown[] = []): NormalizedOption[] {
+  return rawOptions.map((item) => {
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, any>;
+      const value = record.value ?? record.dictValue ?? record.id ?? record.code ?? '';
+      const label = record.label ?? record.dictLabel ?? record.name ?? String(value);
+      return { label: String(label), value, disabled: Boolean(record.disabled) };
     }
-    if (item.form) {
-      form[item.prop] = normalizeDefaultValue(item.default);
-      if (!item.form.hidden) formFields.push({ item, order: item.form.order ?? 0, index });
-    }
-    if (item.table && !item.table.hidden) tableFields.push(item);
+    return { label: String(item), value: item };
+  });
+}
+
+/**
+ * 合并字段共享配置与 search / form 视图差异。
+ * 返回 undefined 表示该视图不显示该字段。
+ */
+export function resolveFieldConfig<Row extends object>(field: TableForm<Row>, mode: 'search'): SearchFieldConfig | undefined;
+export function resolveFieldConfig<Row extends object>(field: TableForm<Row>, mode: 'form'): FormFieldConfig | undefined;
+export function resolveFieldConfig<Row extends object>(field: TableForm<Row>, mode: FormMode): FormFieldConfig | undefined;
+export function resolveFieldConfig<Row extends object>(field: TableForm<Row>, mode: FormMode): FormFieldConfig | undefined {
+  const view = field[mode];
+  if (!view) return undefined;
+
+  const override: FieldConfig | FormFieldConfig = view === true ? {} : view;
+  const { table: _table, search: _search, form: _form, prop: _prop, ...shared } = field;
+  const config = { ...shared, ...override } as FormFieldConfig;
+
+  if (shared.attrs || override.attrs) {
+    config.attrs = { ...shared.attrs, ...override.attrs };
+  }
+  return config;
+}
+
+function sortByOrder<T>(list: Array<{ item: T; order: number; index: number }>): T[] {
+  return list.sort((a, b) => a.order - b.order || a.index - b.index).map(({ item }) => item);
+}
+
+/**
+ * 从整份字段配置中提取 search / form 视图需要渲染的字段。
+ * 自动过滤未启用或 hidden 的字段，并补齐控件默认值。
+ */
+export function getFormFields<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row> = [], mode: FormMode = 'form', dict: Record<string, unknown> = {}): ResolvedField<Row>[] {
+  const list: Array<{ item: ResolvedField<Row>; order: number; index: number }> = [];
+
+  config.forEach((raw, index) => {
+    if (!raw?.prop) return;
+    const resolved = resolveFieldConfig(raw, mode);
+    if (!resolved || resolved.hidden) return;
+
+    const type = resolved.type ?? 'input';
+    const label = resolved.label ?? raw.label;
+    const rawOptions = resolveFieldOptions(resolved.options, dict);
+    const formats = DEFAULT_DATE_FORMATS[type];
+    const order = resolved.order ?? 0;
+
+    list.push({
+      order,
+      index,
+      item: {
+        ...resolved,
+        raw,
+        prop: raw.prop,
+        label,
+        type,
+        order,
+        attrs: resolved.attrs ?? {},
+        placeholder: resolved.placeholder ?? getDefaultPlaceholder(label, type),
+        multiple: type === 'selectMany' || Boolean(resolved.multiple),
+        format: resolved.format ?? formats?.format,
+        valueFormat: resolved.valueFormat ?? formats?.valueFormat,
+        rawOptions,
+        normalizedOptions: normalizeFieldOptions(rawOptions)
+      }
+    });
   });
 
-  return {
-    search,
-    form,
-    tableConfig: tableFields,
-    searchConfig: sortFields(searchFields),
-    formConfig: sortFields(formFields)
-  };
+  return sortByOrder(list);
+}
+
+/**
+ * 从整份字段配置中提取表格列。
+ * 只返回启用 table 且未 hidden 的字段，并解析单元格选项映射。
+ */
+export function getTableFields<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row> = [], dict: Record<string, unknown> = {}): ResolvedColumn<Row>[] {
+  const columns: ResolvedColumn<Row>[] = [];
+
+  config.forEach((raw) => {
+    if (!raw?.prop || !raw.table) return;
+
+    const column = raw.table === true ? {} : raw.table;
+    if (column.hidden) return;
+
+    const options = resolveFieldOptions(column.options ?? raw.options, dict);
+    columns.push({
+      ...column,
+      raw,
+      prop: column.prop ?? raw.prop,
+      label: column.label ?? raw.label,
+      normalizedOptions: normalizeFieldOptions(options)
+    });
+  });
+
+  return columns;
+}
+
+/** 根据字段 prop 建立选项映射，供多级表头子列等场景回显 */
+export function getOptionMap<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row> = [], dict: Record<string, unknown> = {}): Map<string, NormalizedOption[]> {
+  const map = new Map<string, NormalizedOption[]>();
+  config.forEach((field) => {
+    if (!field?.prop) return;
+    const tableOptions = field.table && typeof field.table === 'object' ? field.table.options : undefined;
+    map.set(field.prop, normalizeFieldOptions(resolveFieldOptions(tableOptions ?? field.options, dict)));
+  });
+  return map;
+}
+
+/**
+ * 根据整份字段配置生成 search / form 的默认数据模型。
+ */
+export function getParams<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row> = []): TableFormParams {
+  const search: Record<string, unknown> = {};
+  const form: Record<string, unknown> = { id: '' };
+
+  if (!Array.isArray(config)) return { search, form };
+
+  config.forEach((raw) => {
+    if (!raw?.prop) return;
+
+    const searchConfig = resolveFieldConfig(raw, 'search');
+    if (searchConfig) {
+      search[raw.prop] = normalizeDefaultValue(searchConfig.default);
+    }
+
+    const formConfig = resolveFieldConfig(raw, 'form');
+    if (formConfig) {
+      form[raw.prop] = normalizeDefaultValue(formConfig.default);
+    }
+  });
+
+  return { search, form };
 }

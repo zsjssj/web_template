@@ -74,6 +74,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/system/station': RouteRecordInfo<
+      '/system/station',
+      '/system/station',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -133,6 +140,14 @@ declare module 'vue-router/auto-routes' {
     'src/views/error/404.vue': {
       routes:
         | 'error404'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/views/system/station.vue': {
+      routes:
+        | '/system/station'
       views:
         | never
       pathParamNames:

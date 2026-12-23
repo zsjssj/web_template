@@ -1,9 +1,9 @@
 import type { FormItemRule } from 'element-plus';
 
-// 示例：一个页面仍是一份配置
 export type TableColumnAlign = 'left' | 'center' | 'right';
 export type TableColumnFixed = boolean | 'left' | 'right';
 
+/** 字段控件类型（search / form 共用） */
 export type TableFormFieldType =
   | 'input'
   | 'textarea'
@@ -31,12 +31,18 @@ export interface FieldOption {
   [key: string]: unknown;
 }
 
-// 支持字典 key（如 'station_type'）或静态选项列表
+/** 字符串表示字典 key（如 station_type），数组表示静态选项 */
 export type FieldOptions = string | readonly FieldOption[];
 
-export interface FieldControlConfig {
+/**
+ * 字段共享配置。
+ * 同一个字段只声明一次，table / search / form 默认复用这里的配置；
+ * 某个视图存在差异时，在对应视图对象中覆盖同名属性即可。
+ */
+export interface FieldConfig {
+  /** 视图内可覆盖顶层 label */
+  label?: string;
   type?: TableFormFieldType;
-  /** 覆盖字段顶层 options，供 search/form 单独指定选项 */
   options?: FieldOptions;
   placeholder?: string;
   disabled?: boolean;
@@ -44,7 +50,7 @@ export interface FieldControlConfig {
   filterable?: boolean;
   multiple?: boolean;
   readonly?: boolean;
-  /** input 后缀单位，如 kW、kWh */
+  /** 输入类控件后缀单位，如 kW、kWh */
   unit?: string;
   icon?: string;
   maxlength?: number;
@@ -54,17 +60,29 @@ export interface FieldControlConfig {
   step?: number;
   precision?: number;
   rows?: number;
-  /** 日期/时间显示格式 */
+  /** 日期 / 时间显示格式 */
   format?: string;
-  /** 日期/时间绑定值格式 */
+  /** 日期 / 时间绑定值格式 */
   valueFormat?: string;
   attrs?: Record<string, unknown>;
+  /** 默认值 */
+  default?: unknown;
+  /** search / form 排序，数值越小越靠前 */
+  order?: number;
+  /** search / form 栅格宽度 */
+  span?: number;
+  /** 是否使用同名插槽渲染 */
+  slot?: boolean;
+  hidden?: boolean;
 }
 
+/** 表格视图：列配置，只写与字段共享配置不同的部分 */
 export interface TableColumnConfig<Row extends object = Record<string, unknown>> {
   label?: string;
   prop?: Extract<keyof Row, string>;
   type?: 'selection' | 'index' | 'expand';
+  /** 覆盖字段顶层 options，用于表格单元格显示映射 */
+  options?: FieldOptions;
   width?: string | number;
   minWidth?: string | number;
   align?: TableColumnAlign;
@@ -80,20 +98,13 @@ export interface TableColumnConfig<Row extends object = Record<string, unknown>>
   children?: TableColumnConfig<Row>[];
 }
 
-export interface TableConfig<Row extends object = Record<string, unknown>> extends TableColumnConfig<Row> {}
+/** 搜索视图：可覆盖字段共享配置 */
+export type SearchFieldConfig = FieldConfig;
 
-export interface SearchConfig extends FieldControlConfig {
-  order?: number;
-  span?: number;
-  slot?: boolean;
-  hidden?: boolean;
-}
-
-//表单校验触发类型
 export type FormValidateTrigger = string | string[];
-//表单校验类型
 export type FormValidateType = 'required' | 'email' | 'url' | 'number' | 'date' | 'array';
-//表单校验配置
+
+/** 便捷校验配置，也支持直接传 Element Plus 的 FormItemRule[] */
 export interface FormValidateConfig {
   required?: boolean;
   type?: FormValidateType;
@@ -127,68 +138,28 @@ export interface FormValidateConfig {
 }
 
 export type FormValidate = FormValidateConfig | FormItemRule[];
-export interface FormConfig extends FieldControlConfig {
-  order?: number;
-  span?: number;
-  slot?: boolean;
-  hidden?: boolean;
-  formLabel?: string;
+
+/** 表单视图：可覆盖字段共享配置 */
+export interface FormFieldConfig extends FieldConfig {
+  /** 必填简写，等价于 validate: { required: true } */
+  required?: boolean;
   validate?: FormValidate;
 }
 
-export interface TableForm<Row extends object = Record<string, unknown>, TDefault = unknown> {
+/**
+ * 单个字段定义：一份配置同时驱动 table / search / form。
+ *
+ * - table: true 显示默认列；对象仅写列的差异；false 或不写不显示
+ * - search: true 显示默认搜索项；对象仅写搜索项的差异；false 或不写不显示
+ * - form: true 显示默认表单项；对象仅写表单项的差异；false 或不写不显示
+ */
+export interface TableForm<Row extends object = Record<string, unknown>> extends FieldConfig {
   label: string;
   prop: Extract<keyof Row, string>;
-  default?: TDefault;
-  options?: FieldOptions;
-  table?: TableConfig<Row>;
-  search?: SearchConfig;
-  form?: FormConfig;
+  table?: boolean | TableColumnConfig<Row>;
+  search?: boolean | SearchFieldConfig;
+  form?: boolean | FormFieldConfig;
 }
 
-// 配置是一个数组，这个数组的类型就是 TableFormConfig
+/** 一个页面的字段配置集合 */
 export type TableFormConfig<Row extends object = Record<string, unknown>> = Array<TableForm<Row>>;
-
-export function defineTableConfig<Row extends object = Record<string, unknown>>(config: TableFormConfig<Row>): TableFormConfig<Row> {
-  return config;
-}
-
-export interface NormalizedOption {
-  label: string;
-  value: any;
-  disabled?: boolean;
-}
-
-/**
- * 解析字段选项：options 为字符串时从字典中读取，否则使用静态数组
- */
-export function resolveFieldOptions(options: FieldOptions | undefined, dict: Record<string, unknown> = {}): any[] {
-  if (!options) return [];
-  if (typeof options === 'string') {
-    const list = dict[options];
-    return Array.isArray(list) ? [...list] : [];
-  }
-  return Array.isArray(options) ? [...options] : [];
-}
-
-/**
- * 统一选项结构，兼容 { label, value }、字典项 { dictLabel, dictValue } 以及原始值
- */
-export function normalizeFieldOptions(rawOptions: readonly unknown[] = []): NormalizedOption[] {
-  return rawOptions.map((item) => {
-    if (item && typeof item === 'object') {
-      const record = item as Record<string, any>;
-      const value = record.value ?? record.dictValue ?? record.id ?? record.code ?? '';
-      const label = record.label ?? record.dictLabel ?? record.name ?? String(value);
-      return {
-        label: String(label),
-        value,
-        disabled: Boolean(record.disabled)
-      };
-    }
-    return {
-      label: String(item),
-      value: item
-    };
-  });
-}

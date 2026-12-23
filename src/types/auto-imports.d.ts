@@ -128,6 +128,7 @@ declare global {
   const useStaticAssets: typeof import('../utils/hooks/index').useStaticAssets
   const useStoreConstant: typeof import('../stores/constant').useStoreConstant
   const useStoreEdit: typeof import('../stores/edit').useStoreEdit
+  const useStoreMenu: typeof import('../stores/menu').useStoreMenu
   const useStoreSystem: typeof import('../stores/system').useStoreSystem
   const useStoreThree: typeof import('../stores/three').useStoreThree
   const useTemplateRef: typeof import('vue').useTemplateRef
@@ -145,10 +146,7 @@ declare global {
   export type { ActivitySubType } from '../stores/constant'
   import('../stores/constant')
   // @ts-ignore
-  export type { type_companyList } from '../utils/hooks/useApi'
-  import('../utils/hooks/useApi')
-  // @ts-ignore
-  export type { CrudRowKey, CrudListData, CrudListResult, CrudResponse, CrudQuery, CrudDeleteTarget, CrudApi, UseCrudOptions, CrudSubmitOptions, CrudDeleteOptions } from '../utils/hooks/useCrud'
+  export type { CrudRowKey, CrudListData, CrudListResult, CrudQuery, CrudDeleteTarget, CrudApi, UseCrudOptions, CrudSubmitOptions, CrudDeleteOptions } from '../utils/hooks/useCrud'
   import('../utils/hooks/useCrud')
   // @ts-ignore
   export type { DEFAULT_SENSOR_TTYPE, DEFAULT_ALARM_LEVEL, DEFAULT_ALARM_STATUS, MODEL_TYPE, ARAM_HANDLE } from '../utils/static/index'

@@ -1,38 +1,48 @@
 <template>
-  <div ref="tableRef" class="com-table">
-    <el-table ref="elTableRef" v-loading="loading" v-bind="tableBindings" class="com-table__table" :data="sourceData" @selection-change="handleSelectionChange">
+  <div ref="tableRef" class="com-table" :class="{ showPagination, 'is-fixed-height': hasExplicitHeight }">
+    <el-table
+      ref="elTableRef"
+      v-loading="loading"
+      v-bind="tableBindings"
+      class="com-table__table"
+      :data="sourceData"
+      @selection-change="handleSelectionChange"
+    >
       <el-table-column v-if="showExpand" type="expand" fixed="left">
-        <template #default="{ row }"> <slot name="expand" :row="row" /> </template>
+        <template #default="{ row }">
+          <slot name="expand" :row="row" />
+        </template>
       </el-table-column>
 
       <el-table-column v-if="showSelection" type="selection" width="55" align="center" :selectable="selectableFn" />
       <el-table-column v-if="showIndex" type="index" width="60" label="序号" align="center" />
 
-      <template v-for="item in visibleColumns" :key="item.prop || item.table?.label || item.label">
+      <template v-for="column in columns" :key="column.prop">
         <!-- 特殊列：selection / index / expand -->
         <el-table-column
-          v-if="item.table?.type"
-          v-bind="item.table.attrs"
-          :type="item.table.type"
-          :label="item.table.label ?? item.label"
-          :width="item.table.width ?? getSpecialColumnWidth(item.table.type)"
-          :align="item.table.align ?? 'center'"
-          :fixed="item.table.fixed"
+          v-if="column.type"
+          v-bind="column.attrs"
+          :type="column.type"
+          :label="column.label"
+          :width="column.width ?? getSpecialColumnWidth(column.type)"
+          :align="column.align ?? 'center'"
+          :fixed="column.fixed"
         >
-          <template v-if="item.table.type === 'expand'" #default="{ row }">
+          <template v-if="column.type === 'expand'" #default="{ row }">
             <slot name="expand" :row="row" />
           </template>
         </el-table-column>
 
+        <!-- 多级表头 -->
         <el-table-column
-          v-else-if="hasVisibleChildren(item.table)"
-          v-bind="item.table?.attrs"
-          :label="item.table?.label ?? item.label"
-          :fixed="item.table?.fixed"
-          :align="item.table?.align ?? 'center'"
+          v-else-if="hasVisibleChildren(column.children)"
+          v-bind="column.attrs"
+          :label="column.label"
+          :fixed="column.fixed"
+          :align="column.align ?? 'center'"
         >
           <el-table-column
-            v-for="child in getVisibleChildren(item.table?.children)"
+            v-for="child in getVisibleChildren(column.children)"
             :key="child.prop || child.label"
             v-bind="child.attrs"
             :prop="child.prop"
@@ -45,42 +55,61 @@
             :sortable="child.sortable"
             :show-overflow-tooltip="child.showOverflowTooltip ?? !child.slot"
           >
-            <template #default="{ row, column, $index }">
-              <slot v-if="child.slot" :name="child.prop ?? ''" :row="row" :column="column" :index="$index" :value="getRowValue(row, child.prop)" :field="child">
-                {{ formatCell(child.prop, getFieldOptions(child.prop), child.formatter, row, column, $index) }}
+            <template #default="{ row, column: tableColumn, $index }">
+              <slot
+                v-if="child.slot"
+                :name="child.prop || ''"
+                :row="row"
+                :column="tableColumn"
+                :index="$index"
+                :value="getRowValue(row, child.prop)"
+                :field="child"
+              >
+                {{ formatCell(child.prop, getChildOptions(child.prop), child.formatter, row, tableColumn, $index) }}
               </slot>
               <template v-else>
-                {{ formatCell(child.prop, getFieldOptions(child.prop), child.formatter, row, column, $index) }}
+                {{ formatCell(child.prop, getChildOptions(child.prop), child.formatter, row, tableColumn, $index) }}
               </template>
             </template>
           </el-table-column>
         </el-table-column>
 
+        <!-- 普通列 -->
         <el-table-column
           v-else
-          v-bind="item.table?.attrs"
-          :prop="item.prop"
-          :label="item.table?.label ?? item.label"
-          :width="item.table?.width"
-          :min-width="item.table?.minWidth"
-          :fixed="item.table?.fixed"
-          :align="item.table?.align ?? 'center'"
-          :header-align="item.table?.headerAlign"
-          :sortable="item.table?.sortable"
-          :show-overflow-tooltip="item.table?.showOverflowTooltip ?? !item.table?.slot"
+          v-bind="column.attrs"
+          :prop="column.prop"
+          :label="column.label"
+          :width="column.width"
+          :min-width="column.minWidth"
+          :fixed="column.fixed"
+          :align="column.align ?? 'center'"
+          :header-align="column.headerAlign"
+          :sortable="column.sortable"
+          :show-overflow-tooltip="column.showOverflowTooltip ?? !column.slot"
         >
-          <template #default="{ row, column, $index }">
-            <slot v-if="item.table?.slot" :name="item.prop" :row="row" :column="column" :index="$index" :value="getRowValue(row, item.prop)" :field="item">
-              {{ formatCell(item.prop, item.options, item.table?.formatter, row, column, $index) }}
+          <template #default="{ row, column: tableColumn, $index }">
+            <slot
+              v-if="column.slot"
+              :name="column.prop"
+              :row="row"
+              :column="tableColumn"
+              :index="$index"
+              :value="getRowValue(row, column.prop)"
+              :field="column.raw"
+            >
+              {{ formatCell(column.prop, column.normalizedOptions, column.formatter, row, tableColumn, $index) }}
             </slot>
             <template v-else>
-              {{ formatCell(item.prop, item.options, item.table?.formatter, row, column, $index) }}
+              {{ formatCell(column.prop, column.normalizedOptions, column.formatter, row, tableColumn, $index) }}
             </template>
           </template>
         </el-table-column>
       </template>
 
-      <template #empty> <slot name="empty">暂无数据</slot> </template>
+      <template #empty>
+        <slot name="empty">暂无数据</slot>
+      </template>
     </el-table>
 
     <div v-if="showPagination" class="com-table__pagination">
@@ -99,22 +128,20 @@
 </template>
 
 <script lang="ts" setup generic="Row extends object">
+import { computed, useAttrs, useTemplateRef } from 'vue';
 import { vLoading } from 'element-plus';
 import type { TableInstance } from 'element-plus';
-import type { FieldOptions, TableColumnConfig, TableFormConfig } from './config';
-import { normalizeFieldOptions, resolveFieldOptions } from './config';
+import type { TableColumnConfig, TableFormConfig } from './config';
+import type { NormalizedOption, ResolvedColumn } from '@/utils/dataControl';
+import { getOptionMap, getTableFields } from '@/utils/dataControl';
 
 defineOptions({ inheritAttrs: false });
 
 interface Props {
-  /** 主配置，配合 useCrud 返回的 tableFields 使用 */
-  config?: TableFormConfig<Row>;
-  /** 兼容旧 CommonTable 命名 */
-  tableConfig?: TableFormConfig<Row>;
+  /** 页面字段配置：与 comForm 共用同一份 TableFormConfig */
+  config: TableFormConfig<Row>;
   data?: Row[];
-  /** 兼容旧 CommonTable 命名 */
-  tableData?: Row[];
-  /** options 为字典 key 时的字典数据 */
+  /** 字典数据，用于解析 options 中的字典 key */
   dict?: Record<string, unknown>;
   showSelection?: boolean;
   showIndex?: boolean;
@@ -131,6 +158,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  data: () => [],
   dict: () => ({}),
   showSelection: false,
   showIndex: false,
@@ -155,32 +183,26 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const tableRef = useTemplateRef<HTMLDivElement>('tableRef');
 const elTableRef = useTemplateRef<TableInstance>('elTableRef');
-const tableHeight = ref<number>(400);
 
-const sourceConfig = computed<TableFormConfig<Row>>(() => props.config ?? props.tableConfig ?? []);
-const sourceData = computed<Row[]>(() => props.data ?? props.tableData ?? []);
+const hasExplicitHeight = computed(() => Boolean(attrs.height));
+const sourceData = computed(() => props.data ?? []);
+const columns = computed<ResolvedColumn<Row>[]>(() => getTableFields(props.config, props.dict));
+const optionMap = computed(() => getOptionMap(props.config, props.dict));
 
 /**
- * el-table 原生属性与事件（border、stripe、height、row-key、tree-props、span-method、
- * row-click、expand-change、sort-change 等）通过 $attrs 透传，这里仅补齐默认值。
- * 注意：height 为 0 时走自动高度计算。
+ * el-table 原生属性与事件（border、stripe、row-key、tree-props、span-method、
+ * row-click、sort-change 等）通过 $attrs 透传。
+ * 未显式指定 height 时使用 100%，由外层 flex 布局在分页区占位后自动分配剩余高度。
  */
 const tableBindings = computed<Record<string, any>>(() => ({
   border: true,
   rowKey: 'id',
   ...attrs,
-  height: (attrs.height as string | number | undefined) || tableHeight.value
+  height: hasExplicitHeight.value ? attrs.height : '100%'
 }));
 
 const refreshHeight = () => {
-  if (attrs.height) return;
-  const wrapperHeight = tableRef.value?.clientHeight ?? 0;
-  if (wrapperHeight > 0) {
-    const nextHeight = Math.max(wrapperHeight - (props.showPagination ? 55 : 0), 120);
-    if (nextHeight !== tableHeight.value) tableHeight.value = nextHeight;
-  } else if (!tableHeight.value) {
-    tableHeight.value = 400;
-  }
+  elTableRef.value?.doLayout();
 };
 
 const getSpecialColumnWidth = (type: TableColumnConfig<Row>['type']) => {
@@ -193,33 +215,23 @@ const getVisibleChildren = (children: TableColumnConfig<Row>[] = []) => {
   return children.filter((child) => !child.hidden && Boolean(child.prop || child.label || child.children?.length));
 };
 
-const hasVisibleChildren = (table?: TableColumnConfig<Row>) => getVisibleChildren(table?.children).length > 0;
+const hasVisibleChildren = (children?: TableColumnConfig<Row>[]) => getVisibleChildren(children).length > 0;
 
-const visibleColumns = computed(() => {
-  return sourceConfig.value.filter((item) => {
-    if (!item?.prop || !item.table || item.table.hidden) return false;
-    return Boolean(item.table.type || hasVisibleChildren(item.table) || item.prop);
-  });
-});
+const getChildOptions = (prop: string | undefined): NormalizedOption[] => {
+  return prop ? (optionMap.value.get(prop) ?? []) : [];
+};
 
 const getRowValue = (row: Row, prop: string | undefined): unknown => {
   if (!prop) return undefined;
   return (row as Record<string, unknown>)[prop];
 };
 
-const getFieldOptions = (prop: string | undefined): FieldOptions | undefined => {
-  if (!prop) return undefined;
-  return sourceConfig.value.find((item) => item.prop === prop)?.options;
-};
-
-const mapOptionValue = (value: unknown, options: FieldOptions | undefined): unknown => {
-  if (!options) return value;
-  const normalized = normalizeFieldOptions(resolveFieldOptions(options, props.dict));
-  if (!normalized.length) return value;
+const mapOptionValue = (value: unknown, options: NormalizedOption[] = []): unknown => {
+  if (!options.length) return value;
 
   const toLabel = (single: unknown) => {
     if (single === null || single === undefined || single === '') return single;
-    const matched = normalized.find((option) => option.value === single || String(option.value) === String(single));
+    const matched = options.find((option) => option.value === single || String(option.value) === String(single));
     return matched ? matched.label : single;
   };
 
@@ -228,15 +240,16 @@ const mapOptionValue = (value: unknown, options: FieldOptions | undefined): unkn
 
 const formatCell = (
   prop: string | undefined,
-  options: FieldOptions | undefined,
+  options: NormalizedOption[],
   formatter: TableColumnConfig<Row>['formatter'],
   row: Row,
-  column: unknown,
+  tableColumn: unknown,
   index: number
 ): string | number => {
   const value = getRowValue(row, prop);
+
   if (formatter) {
-    const formatted = formatter(row, column, value, index);
+    const formatted = formatter(row, tableColumn, value, index);
     if (formatted === null || formatted === undefined || formatted === '') return '--';
     return typeof formatted === 'number' || typeof formatted === 'string' ? formatted : String(formatted);
   }
@@ -280,27 +293,6 @@ const sort = (prop: string, order: 'ascending' | 'descending' | null) => {
 const clearSort = () => elTableRef.value?.clearSort();
 const scrollTo = (options: Parameters<TableInstance['scrollTo']>[0]) => elTableRef.value?.scrollTo(options);
 
-watch(
-  () => [attrs.height, props.showPagination],
-  () => {
-    nextTick(refreshHeight);
-  }
-);
-
-onMounted(() => {
-  refreshHeight();
-  nextTick(refreshHeight);
-  window.addEventListener('resize', refreshHeight);
-});
-
-onActivated(() => {
-  nextTick(refreshHeight);
-});
-
-onUnmounted(() => {
-  window.removeEventListener('resize', refreshHeight);
-});
-
 defineExpose({
   refreshHeight,
   tableRef,
@@ -318,10 +310,9 @@ defineExpose({
 
 <style scoped lang="scss">
 .com-table {
+  @include size(100%, 100%);
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
   min-width: 0;
 
   .com-table__table {
@@ -330,12 +321,17 @@ defineExpose({
     width: 100%;
   }
 
+  // 显式传入 height 时由 el-table 自身高度决定，不再参与 flex 自适应
+  &.is-fixed-height .com-table__table {
+    flex: none;
+  }
+
   .com-table__pagination {
     @include flex(row, flex-end, center);
     flex-shrink: 0;
     width: 100%;
     box-sizing: border-box;
-    padding-top: 0.75rem;
+    padding-top: 12px;
   }
 }
 </style>

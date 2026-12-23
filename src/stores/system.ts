@@ -1,21 +1,8 @@
-let timer_01: number;
 const func_systemStore = () => {
   const root_size = ref<number>(DEFAULT_ROOT_SIZE);
   const root_size_scale = computed(() => root_size.value / 16);
   function setRootSize(val: any) {
     root_size.value = val;
-  }
-
-  //让同一类型的错误一段时间内只弹出一次,设置弹出条件参数
-  const showMsg = { value: true };
-  function setShowMsg(data?: boolean, callback?: () => void) {
-    if (callback && showMsg.value) callback();
-    if (timer_01) clearTimeout(timer_01);
-    if (data) return (showMsg.value = true);
-    showMsg.value = false;
-    timer_01 = setTimeout(() => {
-      showMsg.value = true;
-    }, 5000);
   }
 
   //面包屑：记录点击的路由链路，每个元素包含path和title，title从路由元属性中获取
@@ -47,8 +34,6 @@ const func_systemStore = () => {
     root_size,
     root_size_scale,
     setRootSize,
-    showMsg,
-    setShowMsg,
     breadcrumb,
     breadcrumb_active,
     setBreadcrumb,
