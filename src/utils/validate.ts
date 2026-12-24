@@ -9,6 +9,7 @@ const CHANGE_FIELD_TYPES: ReadonlySet<TableFormFieldType> = new Set([
   'selectMany',
   'radio',
   'radioGroup',
+  'checkboxGroup',
   'switch',
   'date',
   'dateRange',
@@ -62,7 +63,7 @@ function buildRules(form: FormFieldConfig, label: string, validate: FormValidate
     add({ type: 'array', message: validate.arrayMsg || `请至少选择一项${label}`, trigger: validate.trigger ?? 'change' });
   }
 
-  if (validate.select) {
+  if (validate.select && !(validate.required || validate.type === 'required')) {
     add({ required: true, message: validate.selectMsg || getRequiredMessage(label, type), trigger: validate.trigger ?? 'change' });
   }
 

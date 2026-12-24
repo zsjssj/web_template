@@ -10,7 +10,7 @@
   >
     <el-row :gutter="rowGutter" class="com-form__row">
       <template v-for="field in fields" :key="field.prop">
-        <el-col :xs="getColSpan(field, 24)" :sm="getColSpan(field, 12)" :md="getColSpan(field, 12)" :lg="getColSpan(field, 6)" :xl="getColSpan(field, 5)">
+        <el-col :xs="getColSpan(field, 'xs')" :sm="getColSpan(field, 'sm')" :md="getColSpan(field, 'md')" :lg="getColSpan(field, 'lg')" :xl="getColSpan(field, 'xl')">
           <el-form-item :label="isSearch ? undefined : field.label" :prop="field.prop" class="com-form__item">
             <slot v-if="field.slot" :name="field.prop" :form="localForm" :field="field.raw" :value="localForm[field.prop]" :config="field" />
 
@@ -19,7 +19,7 @@
                 v-model="localForm[field.prop]"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :readonly="field.readonly"
                 :maxlength="field.maxlength"
                 :minlength="field.minlength"
@@ -73,7 +73,7 @@
                 class="com-form__select"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :filterable="field.filterable"
                 :multiple="field.multiple"
                 :value-on-clear="field.multiple ? undefined : ''"
@@ -111,12 +111,23 @@
               </el-radio-group>
             </template>
 
+            <template v-else-if="field.type === 'checkboxGroup'">
+              <el-checkbox-group v-model="localForm[field.prop]" :disabled="field.disabled" v-bind="field.attrs" @change="handleChange">
+                <template v-if="field.normalizedOptions.length">
+                  <el-checkbox v-for="option in field.normalizedOptions" :key="String(option.value)" :value="option.value" :disabled="option.disabled">
+                    {{ option.label }}
+                  </el-checkbox>
+                </template>
+                <slot v-else :name="field.prop" :form="localForm" :field="field.raw" :value="localForm[field.prop]" />
+              </el-checkbox-group>
+            </template>
+
             <template v-else-if="field.type === 'switch'">
               <el-switch
                 v-model="localForm[field.prop]"
                 :disabled="field.disabled"
-                :active-value="0"
-                :inactive-value="1"
+                :active-value="field.activeValue"
+                :inactive-value="field.inactiveValue"
                 v-bind="field.attrs"
                 @change="handleChange"
               />
@@ -131,7 +142,7 @@
                 :value-format="field.valueFormat"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :range-separator="field.type === 'dateRange' ? '-' : undefined"
                 :start-placeholder="field.type === 'dateRange' ? '开始时间' : undefined"
                 :end-placeholder="field.type === 'dateRange' ? '结束时间' : undefined"
@@ -148,7 +159,7 @@
                 :value-format="field.valueFormat"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 v-bind="field.attrs"
                 @change="handleChange"
               />
@@ -161,7 +172,7 @@
                 :options="field.rawOptions"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :filterable="field.filterable"
                 :multiple="field.multiple"
                 v-bind="field.attrs"
@@ -176,7 +187,7 @@
                 :data="field.rawOptions"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :filterable="field.filterable"
                 :multiple="field.multiple"
                 v-bind="field.attrs"
@@ -199,7 +210,7 @@
                 v-model="localForm[field.prop]"
                 :disabled="field.disabled"
                 :placeholder="field.placeholder"
-                :clearable="field.clearable"
+                :clearable="field.clearable ?? isSearch"
                 :readonly="field.readonly"
                 :suffix-icon="field.icon"
                 v-bind="field.attrs"
@@ -210,7 +221,7 @@
         </el-col>
       </template>
 
-      <el-col v-if="showActions" :xs="24" :sm="24" :md="6" :lg="4" :xl="3" class="com-form__actions-col">
+      <el-col v-if="showActions" :xs="24" :sm="24" :md="8" :lg="6" :xl="4" class="com-form__actions-col">
         <div class="com-form__actions">
           <el-button type="primary" :icon="Search" @click="handleSearch">{{ searchText }}</el-button>
           <el-button type="info" :icon="Refresh" @click="handleReset">{{ resetText }}</el-button>
@@ -284,10 +295,18 @@ const fields = computed<ResolvedField<Row>[]>(() =>
 
 const computedRules = computed<FormRules>(() => rulesModel.value ?? createValidator(props.config));
 
-const getColSpan = (field: ResolvedField<Row>, fallback: number) => field.span ?? props.formSpan ?? fallback;
+type ColSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+const COL_FALLBACKS: Record<FormMode, Record<ColSize, number>> = {
+  search: { xs: 24, sm: 12, md: 8, lg: 6, xl: 5 },
+  form: { xs: 24, sm: 12, md: 12, lg: 6, xl: 5 }
+};
 
-const formatTextValue = (value: unknown) => {
+const getColSpan = (field: ResolvedField<Row>, size: ColSize) => field.span ?? props.formSpan ?? COL_FALLBACKS[props.mode][size];
+
+const formatTextValue = (value: unknown): string | number => {
   if (value === null || value === undefined || value === '') return '--';
+  if (Array.isArray(value)) return value.map((item) => formatTextValue(item)).join('、');
+  if (typeof value === 'object') return JSON.stringify(value) ?? String(value);
   return typeof value === 'string' || typeof value === 'number' ? value : String(value);
 };
 

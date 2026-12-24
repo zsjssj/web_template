@@ -9,7 +9,7 @@
             <component :is="Component" :key="route.matched[1]?.path" />
           </transition>
         </router-view>
-        <TopAramInfo style="position: fixed; bottom: 1rem; right: 1rem; z-index: 9999" />
+        <!-- <TopAramInfo style="position: fixed; bottom: 1rem; right: 1rem; z-index: 9999" /> -->
       </el-main>
     </el-container>
   </el-container>
@@ -91,6 +91,7 @@ function preLoadRouter() {
 }
 
 onBeforeMount(async () => {
+  preLoadRouter();
   // 先校验登录态，未登录则不再拉取业务字典数据
   // const logged = await isLogin();
   // if (!logged) return;

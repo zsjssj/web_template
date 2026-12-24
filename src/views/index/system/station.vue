@@ -1,16 +1,7 @@
 <template>
   <div class="station-page">
     <div class="station-page__toolbar">
-      <ComForm
-        v-model:form="searchParams"
-        class="station-page__search"
-        :config="tableConfig"
-        :dict="dict"
-        mode="search"
-        show-actions
-        @search="onSearch"
-        @reset="onReset"
-      />
+      <ComForm v-model:form="searchParams" class="station-page__search" :config="tableConfig" :dict="dict" mode="search" show-actions @search="onSearch" @reset="onReset" />
       <el-button type="primary" @click="() => openAddDialog()">新增电站</el-button>
     </div>
 
@@ -90,7 +81,6 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import ComForm from '@/components/common/comForm.vue';
 import ComTable from '@/components/common/comTable.vue';
@@ -100,7 +90,10 @@ import { useCrud } from '@/utils/hooks/useCrud';
 import type { CrudApi } from '@/utils/hooks/useCrud';
 import { getParams } from '@/utils/dataControl';
 import { createValidator } from '@/utils/validate';
-
+definePage({
+  name: 'station',
+  meta: { index: '10-1', title: '系统管理', requiresSidebar: true }
+});
 type DictItem = { dictLabel: string; dictValue: string | number };
 
 const dict: Record<string, DictItem[]> = {
@@ -304,7 +297,6 @@ const settingVisible = ref(false);
 const settingRef = ref<any>();
 const settingForm = ref<Record<string, any>>(getParams(stationConfig).form);
 const settingRules = computed(() => createValidator(stationConfig));
-
 const openSetting = (row: StationRow) => {
   settingForm.value = { ...getParams(stationConfig).form, id: row.id ?? '' };
   settingVisible.value = true;

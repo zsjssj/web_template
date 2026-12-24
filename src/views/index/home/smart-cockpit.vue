@@ -7,6 +7,7 @@
 <script lang="ts" setup>
 import * as httpUser from '@/api/modules/user';
 definePage({
+  name: 'smart-cockpit',
   meta: { index: '1-1', title: '智能驾驶舱', name: 'smart-cockpit', requiresAuth: false, preload: true }
 });
 function handleClick() {

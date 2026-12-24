@@ -12,6 +12,7 @@ export type TableFormFieldType =
   | 'selectMany'
   | 'radio'
   | 'radioGroup'
+  | 'checkboxGroup'
   | 'switch'
   | 'date'
   | 'dateRange'
@@ -64,6 +65,10 @@ export interface FieldConfig {
   format?: string;
   /** 日期 / 时间绑定值格式 */
   valueFormat?: string;
+  /** switch 打开时的值，默认 true */
+  activeValue?: string | number | boolean;
+  /** switch 关闭时的值，默认 false */
+  inactiveValue?: string | number | boolean;
   attrs?: Record<string, unknown>;
   /** 默认值 */
   default?: unknown;

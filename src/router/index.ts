@@ -18,8 +18,43 @@ const router = createRouter({
   routes: [...routes, { path: '/:pathMatch(.*)*', redirect: '/error/404' }]
 });
 
+// 拼接父子路由路径，并规范为以 / 开头的完整路径
+function joinRoutePath(parentPath: string, childPath: string) {
+  const path = `${parentPath}/${childPath}`.replace(/\/+/g, '/');
+  return path.length > 1 ? path.replace(/\/$/, '') : path;
+}
+
+// 按 index 逐段比较，例如 '1' < '1-1' < '1-2' < '1-10' < '2'
+function compareRouteIndex(a?: string, b?: string) {
+  const aPath = parsePath(a);
+  const bPath = parsePath(b);
+  const length = Math.max(aPath.length, bPath.length);
+  for (let i = 0; i < length; i++) {
+    const valueA = aPath[i] ?? -1;
+    const valueB = bPath[i] ?? -1;
+    if (valueA !== valueB) return valueA - valueB;
+  }
+  return 0;
+}
+
+//获取/下第一层路由组成菜单
+export type RouterLevel1 = { name: string; router: string; icon: string; show: boolean };
+export function getRouterLevel1(): Array<RouterLevel1> {
+  const rootRoute = routes.find((route) => route.path === '/');
+  if (!rootRoute?.children?.length) return [];
+
+  return [...rootRoute.children]
+    .sort((a, b) => compareRouteIndex(a.meta?.index, b.meta?.index))
+    .map((route) => {
+      const router = joinRoutePath(rootRoute.path, route.path);
+      const name = route.meta?.title || (typeof route.name === 'string' ? route.name : '');
+      const icon = typeof route.name === 'string' && route.name ? route.name : (router.split('/').filter(Boolean)[0] ?? '');
+      return { name, router, icon, show: true };
+    });
+}
+
 // 登录白名单：无需登录即可访问的页面
-const WHITE_LIST = ['/login', '/oauth2', '/selectRole', '/error/401', '/error/403', '/error/404'];
+const WHITE_LIST = ['/login', '/oauth2', '/selectRole', '/error'];
 function isInWhiteList(path: string) {
   return WHITE_LIST.some((p) => path === p || path.startsWith(`${p}/`));
 }
@@ -45,15 +80,16 @@ function parsePath(index?: string): number[] {
   return segments.map(Number);
 }
 // 关键点：通过比较 toPath 和 fromPath 的关系，来判断导航类型，从而决定动画效果
-function getCommonDepth(a: number[], b: number[]) {
+// 判断是哪一层开始不同
+function getCommonDepth(to: number[], from: number[]) {
   let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  while (i < to.length && i < from.length && to[i] === from[i]) i++;
   return i;
 }
 // 判断是否同父级：即除了最后一位，其他部分完全相同
-function isSameParent(a: number[], b: number[]) {
-  if (a.length !== b.length) return false;
-  return a.slice(0, -1).every((v, i) => v === b[i]);
+function isSameParent(to: number[], from: number[]) {
+  if (to.length !== from.length) return false;
+  return to.slice(0, -1).every((v, i) => v === from[i]);
 }
 type NavType = 'ROOT_CHANGE' | 'DRILL_DOWN' | 'GO_BACK' | 'SIBLING' | 'CROSS_BRANCH';
 function getNavType(toPath: number[], fromPath: number[]): NavType {
@@ -61,17 +97,17 @@ function getNavType(toPath: number[], fromPath: number[]): NavType {
   const fromLen = fromPath.length;
   const rootChanged = toPath[0] !== fromPath[0];
   if (rootChanged) return 'ROOT_CHANGE'; // 根节点变动
-  const commonDepth = getCommonDepth(toPath, fromPath);
-  if (commonDepth === toLen && commonDepth === fromLen) return 'SIBLING'; // 完全同路径（极端情况）
-  if (commonDepth === fromLen && toLen > fromLen) return 'DRILL_DOWN'; // 下钻
-  if (commonDepth === toLen && fromLen > toLen) return 'GO_BACK'; // 回退
+  const d = getCommonDepth(toPath, fromPath);
+  if (d === toLen && d === fromLen) return 'SIBLING'; // 完全同路径（极端情况）
+  if (d === fromLen && toLen > fromLen) return 'DRILL_DOWN'; // 下钻
+  if (d === toLen && fromLen > toLen) return 'GO_BACK'; // 回退
   if (isSameParent(toPath, fromPath)) return 'SIBLING'; // 同级变化
   return 'CROSS_BRANCH'; // 同 root 但不同分支（中间级的路由变化）
 }
 function resolveTransition(navType: NavType, toPath: number[], fromPath: number[]) {
   let toPathL = toPath.length;
   let fromPathL = fromPath.length;
-  const condition1 = toPath[0]! < fromPath[0]!;
+  const condition1 = toPath[0]! < fromPath[0]!; //根节点大小
   const condition2 = toPath[Math.min(toPathL, fromPathL) - 1]! < fromPath[Math.min(toPathL, fromPathL) - 1]!;
   switch (navType) {
     case 'ROOT_CHANGE':

@@ -65,10 +65,10 @@
                 :value="getRowValue(row, child.prop)"
                 :field="child"
               >
-                {{ formatCell(child.prop, getChildOptions(child.prop), child.formatter, row, tableColumn, $index) }}
+                {{ formatCell(child.prop, getChildOptions(child), child.formatter, row, tableColumn, $index) }}
               </slot>
               <template v-else>
-                {{ formatCell(child.prop, getChildOptions(child.prop), child.formatter, row, tableColumn, $index) }}
+                {{ formatCell(child.prop, getChildOptions(child), child.formatter, row, tableColumn, $index) }}
               </template>
             </template>
           </el-table-column>
@@ -132,7 +132,7 @@ import { computed, useAttrs, useTemplateRef } from 'vue';
 import { vLoading } from 'element-plus';
 import type { TableInstance } from 'element-plus';
 import type { TableColumnConfig, TableFormConfig } from './config';
-import type { NormalizedOption, ResolvedColumn } from '@/utils/dataControl';
+import type { NormalizedOption, ResolvedColumn, ResolvedColumnChild } from '@/utils/dataControl';
 import { getOptionMap, getTableFields } from '@/utils/dataControl';
 
 defineOptions({ inheritAttrs: false });
@@ -211,14 +211,15 @@ const getSpecialColumnWidth = (type: TableColumnConfig<Row>['type']) => {
   return undefined;
 };
 
-const getVisibleChildren = (children: TableColumnConfig<Row>[] = []) => {
+const getVisibleChildren = (children: ResolvedColumnChild<Row>[] = []) => {
   return children.filter((child) => !child.hidden && Boolean(child.prop || child.label || child.children?.length));
 };
 
-const hasVisibleChildren = (children?: TableColumnConfig<Row>[]) => getVisibleChildren(children).length > 0;
+const hasVisibleChildren = (children?: ResolvedColumnChild<Row>[]) => getVisibleChildren(children).length > 0;
 
-const getChildOptions = (prop: string | undefined): NormalizedOption[] => {
-  return prop ? (optionMap.value.get(prop) ?? []) : [];
+const getChildOptions = (child: ResolvedColumnChild<Row>): NormalizedOption[] => {
+  if (child.normalizedOptions?.length) return child.normalizedOptions;
+  return child.prop ? (optionMap.value.get(child.prop) ?? []) : [];
 };
 
 const getRowValue = (row: Row, prop: string | undefined): unknown => {
@@ -226,13 +227,24 @@ const getRowValue = (row: Row, prop: string | undefined): unknown => {
   return (row as Record<string, unknown>)[prop];
 };
 
+const findOptionLabel = (options: NormalizedOption[], value: unknown): unknown => {
+  for (const option of options) {
+    if (option.value === value || String(option.value) === String(value)) return option.label;
+    if (option.children?.length) {
+      const matched = findOptionLabel(option.children, value);
+      if (matched !== undefined) return matched;
+    }
+  }
+  return undefined;
+};
+
 const mapOptionValue = (value: unknown, options: NormalizedOption[] = []): unknown => {
   if (!options.length) return value;
 
   const toLabel = (single: unknown) => {
     if (single === null || single === undefined || single === '') return single;
-    const matched = options.find((option) => option.value === single || String(option.value) === String(single));
-    return matched ? matched.label : single;
+    const matched = findOptionLabel(options, single);
+    return matched === undefined ? single : matched;
   };
 
   return Array.isArray(value) ? value.map(toLabel).join('、') : toLabel(value);

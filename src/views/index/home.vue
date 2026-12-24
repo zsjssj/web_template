@@ -10,9 +10,9 @@
 
 <script lang="ts" setup>
 definePage({
-  redirect: '/home/smart-cockpit',
+  redirect: { name: 'smart-cockpit' },
   name: 'home',
-  meta: { index: '1', title: '首页大屏', requiresSidebar: true }
+  meta: { index: '1', title: '首页大屏', requiresSidebar: true, preload: true }
 });
 </script>
 

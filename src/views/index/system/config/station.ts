@@ -60,106 +60,24 @@ export interface StationRow {
  * comTable、comForm、getParams、createValidator 均读取这一份配置。
  */
 export const tableConfig: TableFormConfig<StationRow> = [
-  {
-    label: '电站名称',
-    prop: 'stationName',
-    order: 1,
-    table: { align: 'left' },
-    search: true,
-    form: { required: true }
-  },
-  {
-    label: '所属组织',
-    prop: 'deptIdList',
-    type: 'select',
-    default: [],
-    order: 2,
-    form: { slot: true, required: true }
-  },
-  {
-    label: '并网时间',
-    prop: 'gridTime',
-    type: 'dateTime',
-    order: 3,
-    table: { width: 180 },
-    search: { type: 'dateRange', order: 2 },
-    form: { required: true }
-  },
+  { label: '电站名称', prop: 'stationName', order: 1, table: { align: 'left', minWidth: 140 }, search: true, form: { required: true } },
+  { label: '所属组织', prop: 'deptIdList', type: 'select', default: [], order: 2, form: { slot: true, required: true } },
+  { label: '并网时间', prop: 'gridTime', type: 'dateTime', order: 3, table: { width: 180 }, search: { type: 'dateRange', order: 2 }, form: { required: true } },
   { label: '开始时间', prop: 'startTime', search: { hidden: true } },
   { label: '结束时间', prop: 'stopTime', search: { hidden: true } },
-  {
-    label: '并网等级',
-    prop: 'gridLevel',
-    type: 'select',
-    options: 'grid_level',
-    order: 4,
-    form: { required: true }
-  },
-  {
-    label: '电站类型',
-    prop: 'stationType',
-    type: 'select',
-    options: 'station_type',
-    order: 4,
-    table: { width: 100, slot: true },
-    form: { hidden: true }
-  },
-  {
-    label: '状态',
-    prop: 'stationStage',
-    type: 'radio',
-    options: 'station_stage',
-    order: 5,
-    table: { width: 100, slot: true },
-    form: { required: true }
-  },
-  {
-    label: '地址',
-    prop: 'address',
-    placeholder: '请选择地址',
-    disabled: true,
-    icon: 'icon-weizhi',
-    order: 7,
-    table: { align: 'left' },
-    form: { required: true }
-  },
+  { label: '并网等级', prop: 'gridLevel', type: 'select', options: 'grid_level', order: 4, form: { required: true } },
+  { label: '电站类型', prop: 'stationType', type: 'select', options: 'station_type', order: 4, table: { width: 100, slot: true }, form: { hidden: true } },
+  { label: '状态', prop: 'stationStage', type: 'radio', options: 'station_stage', order: 5, table: { width: 100, slot: true }, form: { required: true } },
+  { label: '地址', prop: 'address', placeholder: '请选择地址', disabled: true, icon: 'icon-weizhi', order: 7, table: { align: 'left', minWidth: 150 }, form: { required: true } },
   { label: '经度', prop: 'longitude', disabled: true, order: 8, form: true },
   { label: '纬度', prop: 'latitude', disabled: true, order: 9, form: true },
   { label: '舱体数量', prop: 'cabinNum', order: 10, form: true },
-  {
-    label: '额定功率',
-    prop: 'ratedPower',
-    unit: 'kW',
-    order: 11,
-    table: { width: 100 },
-    form: { required: true }
-  },
-  {
-    label: '装机容量',
-    prop: 'installCapacity',
-    unit: 'kWh',
-    order: 13,
-    table: { width: 100 },
-    form: { required: true }
-  },
+  { label: '额定功率', prop: 'ratedPower', unit: 'kW', order: 11, table: { width: 100 }, form: { required: true } },
+  { label: '装机容量', prop: 'installCapacity', unit: 'kWh', order: 13, table: { width: 100 }, form: { required: true } },
   { label: '联系人', prop: 'contactName', order: 14, form: true },
   { label: '联系电话', prop: 'contactMobile', order: 15, form: true },
-  {
-    label: '日常运维统计',
-    prop: 'statisticFlag',
-    type: 'radio',
-    options: 'statistic_flag',
-    order: 6,
-    form: { required: true }
-  },
-  {
-    label: '电站拓扑类型',
-    prop: 'topoType',
-    type: 'select',
-    options: 'station_topo',
-    order: 16,
-    form: { required: true }
-  },
+  { label: '日常运维统计', prop: 'statisticFlag', type: 'radio', options: 'statistic_flag', order: 6, form: { required: true } },
+  { label: '电站拓扑类型', prop: 'topoType', type: 'select', options: 'station_topo', order: 16, form: { required: true } },
   {
     label: 'SN编码',
     prop: 'snCodeList',
@@ -180,83 +98,17 @@ export const tableConfig: TableFormConfig<StationRow> = [
       }
     }
   },
-  {
-    label: '电压等级',
-    prop: 'voltageLevel',
-    type: 'select',
-    options: 'voltage_level',
-    order: 18,
-    form: { required: true }
-  },
-  {
-    label: '光伏容量',
-    prop: 'pvCapacity',
-    unit: 'kWp',
-    order: 19,
-    table: { width: 100 },
-    form: { required: true }
-  },
-  {
-    label: '光伏额定功率',
-    prop: 'pvRatedPower',
-    unit: 'kW',
-    order: 20,
-    form: { required: true }
-  },
-  {
-    label: '用电客户',
-    prop: 'customerType',
-    type: 'select',
-    options: 'customer_type',
-    order: 21,
-    form: true
-  },
-  {
-    label: '省市区域',
-    prop: 'regionDivide',
-    type: 'select',
-    options: 'region_location',
-    order: 22,
-    form: { required: true }
-  },
-  {
-    label: '用电部制',
-    prop: 'electricType',
-    type: 'select',
-    options: 'electric_type',
-    order: 23,
-    form: { required: true }
-  },
-  {
-    label: '上网电价',
-    prop: 'gridPrice',
-    unit: '元/kWh',
-    order: 24,
-    form: { required: true }
-  },
-  {
-    label: '是否采用机制电价',
-    prop: 'isMechanismPrice',
-    type: 'switch',
-    default: 0,
-    order: 32,
-    form: true
-  },
-  { label: '是否上网', prop: 'isGrid', type: 'switch', default: 0, order: 33, form: true },
-  {
-    label: '变压器容量',
-    prop: 'transCapacity',
-    unit: 'kVA',
-    order: 29,
-    form: { required: true }
-  },
-  {
-    label: '变压器数量',
-    prop: 'transNum',
-    type: 'inputNumber',
-    order: 30,
-    form: { slot: true, required: true }
-  },
+  { label: '电压等级', prop: 'voltageLevel', type: 'select', options: 'voltage_level', order: 18, form: { required: true } },
+  { label: '光伏容量', prop: 'pvCapacity', unit: 'kWp', order: 19, table: { width: 100 }, form: { required: true } },
+  { label: '光伏额定功率', prop: 'pvRatedPower', unit: 'kW', order: 20, form: { required: true } },
+  { label: '用电客户', prop: 'customerType', type: 'select', options: 'customer_type', order: 21, form: true },
+  { label: '省市区域', prop: 'regionDivide', type: 'select', options: 'region_location', order: 22, form: { required: true } },
+  { label: '用电部制', prop: 'electricType', type: 'select', options: 'electric_type', order: 23, form: { required: true } },
+  { label: '上网电价', prop: 'gridPrice', unit: '元/kWh', order: 24, form: { required: true } },
+  { label: '是否采用机制电价', prop: 'isMechanismPrice', type: 'switch', activeValue: 1, inactiveValue: 0, default: 0, order: 32, form: true },
+  { label: '是否上网', prop: 'isGrid', type: 'switch', activeValue: 1, inactiveValue: 0, default: 0, order: 33, form: true },
+  { label: '变压器容量', prop: 'transCapacity', unit: 'kVA', order: 29, form: { required: true } },
+  { label: '变压器数量', prop: 'transNum', type: 'inputNumber', order: 30, form: { slot: true, required: true } },
   {
     label: '',
     prop: 'transList',
@@ -279,14 +131,7 @@ export const tableConfig: TableFormConfig<StationRow> = [
   { label: '方案版本号', prop: 'planVersion', order: 26, form: true },
   { label: '卡号', prop: 'cardNo', order: 27, form: true },
   { label: '套餐', prop: 'packageType', order: 28, form: true },
-  {
-    label: '逆变器数量',
-    prop: 'inverterNum',
-    type: 'inputNumber',
-    order: 12,
-    table: { width: 100 },
-    form: { required: true }
-  },
+  { label: '逆变器数量', prop: 'inverterNum', type: 'inputNumber', order: 12, table: { width: 100 }, form: { required: true } },
   { label: '电站logo', prop: 'stationLogo', type: 'upload', order: 34, form: true },
   { label: '操作', prop: 'operation', table: { width: 200, fixed: 'right', slot: true } }
 ];

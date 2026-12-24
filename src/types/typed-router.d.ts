@@ -36,19 +36,53 @@ declare module 'vue-router/auto-routes' {
       '/',
       Record<never, never>,
       Record<never, never>,
-      | '//home/smart-cockpit'
+      | 'aaf'
       | 'home'
+      | 'map'
+      | 'smart-cockpit'
+      | 'station'
+      | 'system'
     >,
     'home': RouteRecordInfo<
       'home',
       '/home',
       Record<never, never>,
       Record<never, never>,
-      | '//home/smart-cockpit'
+      | 'aaf'
+      | 'map'
+      | 'smart-cockpit'
     >,
-    '//home/smart-cockpit': RouteRecordInfo<
-      '//home/smart-cockpit',
+    'map': RouteRecordInfo<
+      'map',
+      '/home/map',
+      Record<never, never>,
+      Record<never, never>,
+      | 'aaf'
+    >,
+    'aaf': RouteRecordInfo<
+      'aaf',
+      '/home/map/aaf',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    'smart-cockpit': RouteRecordInfo<
+      'smart-cockpit',
       '/home/smart-cockpit',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    'system': RouteRecordInfo<
+      'system',
+      '/system',
+      Record<never, never>,
+      Record<never, never>,
+      | 'station'
+    >,
+    'station': RouteRecordInfo<
+      'station',
+      '/system/station',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -74,13 +108,6 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '/system/station': RouteRecordInfo<
-      '/system/station',
-      '/system/station',
-      Record<never, never>,
-      Record<never, never>,
-      | never
-    >,
   }
 
   /**
@@ -97,8 +124,12 @@ declare module 'vue-router/auto-routes' {
     'src/views/index.vue': {
       routes:
         | '/'
-        | '//home/smart-cockpit'
+        | 'aaf'
         | 'home'
+        | 'map'
+        | 'smart-cockpit'
+        | 'station'
+        | 'system'
       views:
         | 'default'
       pathParamNames:
@@ -106,16 +137,52 @@ declare module 'vue-router/auto-routes' {
     }
     'src/views/index/home.vue': {
       routes:
-        | '//home/smart-cockpit'
+        | 'aaf'
         | 'home'
+        | 'map'
+        | 'smart-cockpit'
       views:
         | 'default'
       pathParamNames:
         | never
     }
+    'src/views/index/home/map.vue': {
+      routes:
+        | 'aaf'
+        | 'map'
+      views:
+        | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/views/index/home/map/aaf.vue': {
+      routes:
+        | 'aaf'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/views/index/home/smart-cockpit.vue': {
       routes:
-        | '//home/smart-cockpit'
+        | 'smart-cockpit'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/views/index/system.vue': {
+      routes:
+        | 'station'
+        | 'system'
+      views:
+        | 'default'
+      pathParamNames:
+        | never
+    }
+    'src/views/index/system/station.vue': {
+      routes:
+        | 'station'
       views:
         | never
       pathParamNames:
@@ -140,14 +207,6 @@ declare module 'vue-router/auto-routes' {
     'src/views/error/404.vue': {
       routes:
         | 'error404'
-      views:
-        | never
-      pathParamNames:
-        | never
-    }
-    'src/views/system/station.vue': {
-      routes:
-        | '/system/station'
       views:
         | never
       pathParamNames:

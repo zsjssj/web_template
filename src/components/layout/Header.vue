@@ -20,7 +20,9 @@
       <!-- <weatherInfo /> -->
     </div>
     <div class="header-time">{{ timedate }}</div>
-    <div class="header-warn"><headerAramList /></div>
+    <div class="header-warn">
+      <!-- <headerAramList /> -->
+    </div>
     <div class="heade-line"></div>
     <div class="header-user">
       <el-dropdown trigger="click" class="header-dropdown" placement="bottom-end" @visible-change="userDropdownChange">
@@ -73,6 +75,7 @@
 <script lang="ts" setup>
 import { CaretTop, CaretBottom, UserFilled } from '@element-plus/icons-vue';
 import { dayjs } from 'element-plus';
+import { getRouterLevel1 } from '@/router';
 // import { req_logout, req_selectLoginRole, req_getCurrentUser, req_getCurrentRelation } from '@/api/modules/user';
 // import { getLedgerFromParentId } from '@/api/modules/ledger';
 // const weatherInfo = defineAsyncComponent(() => import('@/components/weather/weatherInfo.vue'));
@@ -89,18 +92,8 @@ const props = defineProps({
 // const weatherInfoShow = ref<boolean>(false); //微气象信息弹窗
 
 const isSHow = ref(false);
-const menuList = computed(() => [
-  { name: '首页大屏', router: '/home', icon: 'home', show: true }
-  // { name: '数字孪生', router: '/digital-twin', icon: 'digital-twin', show: true },
-  // { name: '能耗监测', router: '/energy-monitoring', icon: 'energy-monitoring', show: true },
-  // { name: '智能控制', router: '/intelligent-control', icon: 'intelligent-control', show: true },
-  // { name: '节能控制', router: '/energy-saving-control', icon: 'energy-saving-control', show: true },
-  // { name: '安全预警', router: '/safety-warning', icon: 'safety-warning', show: true },
-  // { name: '监控图片', router: '/video-monitoring', icon: 'video-monitoring', show: true },
-  // { name: '数据分析', router: '/data-analysis', icon: 'data-analysis', show: true },
-  // { name: '统计报表', router: '/statistical-reports', icon: 'statistical-reports', show: true },
-  // { name: '管理中心', router: '/management-center', icon: 'management-center', show: isSHow.value }
-]);
+const menuList = ref(getRouterLevel1());
+console.log('menuList', menuList.value);
 
 const activeIndex = computed(() => {
   let i = menuList.value.findIndex((ele) => route.path.includes(ele.router));

@@ -15,6 +15,7 @@ export interface NormalizedOption {
   label: string;
   value: any;
   disabled?: boolean;
+  children?: NormalizedOption[];
 }
 
 /** search / form 字段解析结果：字段共享配置 + 视图差异 + 控件默认值 */
@@ -32,6 +33,11 @@ export interface ResolvedField<Row extends object = Record<string, unknown>> ext
   normalizedOptions: NormalizedOption[];
 }
 
+export interface ResolvedColumnChild<Row extends object = Record<string, unknown>> extends TableColumnConfig<Row> {
+  normalizedOptions: NormalizedOption[];
+  children?: ResolvedColumnChild<Row>[];
+}
+
 /** table 列解析结果 */
 export interface ResolvedColumn<Row extends object = Record<string, unknown>> extends TableColumnConfig<Row> {
   /** 原始字段定义 */
@@ -40,6 +46,7 @@ export interface ResolvedColumn<Row extends object = Record<string, unknown>> ex
   label: string;
   /** 归一化选项，用于单元格值回显 */
   normalizedOptions: NormalizedOption[];
+  children?: ResolvedColumnChild<Row>[];
 }
 
 /** 由字段配置生成的默认数据模型 */
@@ -69,6 +76,7 @@ const SELECT_LIKE_TYPES: ReadonlySet<TableFormFieldType> = new Set([
   'selectMany',
   'radio',
   'radioGroup',
+  'checkboxGroup',
   'date',
   'dateRange',
   'dateTime',
@@ -110,8 +118,13 @@ export function normalizeFieldOptions(rawOptions: readonly unknown[] = []): Norm
     if (item && typeof item === 'object') {
       const record = item as Record<string, any>;
       const value = record.value ?? record.dictValue ?? record.id ?? record.code ?? '';
-      const label = record.label ?? record.dictLabel ?? record.name ?? String(value);
-      return { label: String(label), value, disabled: Boolean(record.disabled) };
+      const rawLabel = record.label ?? record.dictLabel ?? record.name;
+      const label = rawLabel === undefined || rawLabel === null || rawLabel === '' ? String(value) : String(rawLabel);
+      const option: NormalizedOption = { label, value, disabled: Boolean(record.disabled) };
+      if (Array.isArray(record.children) && record.children.length) {
+        option.children = normalizeFieldOptions(record.children);
+      }
+      return option;
     }
     return { label: String(item), value: item };
   });
@@ -172,7 +185,9 @@ export function getFormFields<Row extends object = Record<string, unknown>>(conf
         order,
         attrs: resolved.attrs ?? {},
         placeholder: resolved.placeholder ?? getDefaultPlaceholder(label, type),
-        multiple: type === 'selectMany' || Boolean(resolved.multiple),
+        multiple: type === 'selectMany' || type === 'checkboxGroup' || Boolean(resolved.multiple),
+        activeValue: resolved.activeValue ?? true,
+        inactiveValue: resolved.inactiveValue ?? false,
         format: resolved.format ?? formats?.format,
         valueFormat: resolved.valueFormat ?? formats?.valueFormat,
         rawOptions,
@@ -198,16 +213,35 @@ export function getTableFields<Row extends object = Record<string, unknown>>(con
     if (column.hidden) return;
 
     const options = resolveFieldOptions(column.options ?? raw.options, dict);
-    columns.push({
-      ...column,
+    const { children, ...rest } = column;
+    const resolved: ResolvedColumn<Row> = {
+      ...rest,
       raw,
       prop: column.prop ?? raw.prop,
       label: column.label ?? raw.label,
       normalizedOptions: normalizeFieldOptions(options)
-    });
+    };
+    if (children?.length) {
+      resolved.children = resolveChildColumns(children, dict);
+    }
+    columns.push(resolved);
   });
 
   return columns;
+}
+
+function resolveChildColumns<Row extends object>(children: TableColumnConfig<Row>[], dict: Record<string, unknown>): ResolvedColumnChild<Row>[] {
+  return children.map((child) => {
+    const { children: childChildren, ...rest } = child;
+    const resolved: ResolvedColumnChild<Row> = {
+      ...rest,
+      normalizedOptions: normalizeFieldOptions(resolveFieldOptions(child.options, dict))
+    };
+    if (childChildren?.length) {
+      resolved.children = resolveChildColumns(childChildren, dict);
+    }
+    return resolved;
+  });
 }
 
 /** 根据字段 prop 建立选项映射，供多级表头子列等场景回显 */
@@ -219,6 +253,23 @@ export function getOptionMap<Row extends object = Record<string, unknown>>(confi
     map.set(field.prop, normalizeFieldOptions(resolveFieldOptions(tableOptions ?? field.options, dict)));
   });
   return map;
+}
+
+const ARRAY_DEFAULT_TYPES: ReadonlySet<TableFormFieldType> = new Set(['selectMany', 'checkboxGroup', 'dateRange']);
+const MULTIPLE_DEFAULT_TYPES: ReadonlySet<TableFormFieldType> = new Set(['select', 'cascader', 'treeSelect']);
+
+/**
+ * 根据控件类型生成字段默认值：
+ * 显式 default 优先；多选 / 日期范围默认 []，开关默认关闭值，数字输入框默认空。
+ */
+export function getFieldDefaultValue(config: FieldConfig): unknown {
+  if (config.default !== undefined) return cloneDefaultValue(config.default);
+  const type = config.type ?? 'input';
+  if (ARRAY_DEFAULT_TYPES.has(type)) return [];
+  if (MULTIPLE_DEFAULT_TYPES.has(type) && config.multiple) return [];
+  if (type === 'switch') return config.inactiveValue ?? false;
+  if (type === 'inputNumber') return undefined;
+  return '';
 }
 
 /**
@@ -235,12 +286,12 @@ export function getParams<Row extends object = Record<string, unknown>>(config: 
 
     const searchConfig = resolveFieldConfig(raw, 'search');
     if (searchConfig) {
-      search[raw.prop] = normalizeDefaultValue(searchConfig.default);
+      search[raw.prop] = getFieldDefaultValue(searchConfig);
     }
 
     const formConfig = resolveFieldConfig(raw, 'form');
     if (formConfig) {
-      form[raw.prop] = normalizeDefaultValue(formConfig.default);
+      form[raw.prop] = getFieldDefaultValue(formConfig);
     }
   });
 
