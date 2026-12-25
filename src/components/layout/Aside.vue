@@ -40,15 +40,13 @@
 </template>
 
 <script lang="ts" setup>
-import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
+// import { CaretBottom, CaretRight } from '@element-plus/icons-vue';
 import { type RouteRecordRaw } from 'vue-router';
-
 import { routes } from 'vue-router/auto-routes';
+
 const { getAssetsIcons } = useStaticAssets();
 defineOptions({ name: 'Aside' });
-type Props = {
-  isDark?: boolean;
-};
+type Props = { isDark?: boolean };
 const props = withDefaults(defineProps<Props>(), {
   isDark: false
 });
@@ -57,7 +55,6 @@ const activeMenu = computed(() => route.path);
 
 const sidebarRoutes = computed(() => {
   console.log('routes', routes);
-
   let indexRouteIndex = routes.findIndex((route) => route.path == '/');
   let route_1 = route.path.split('/')[1];
   let route_2_list = routes[indexRouteIndex]?.children?.find((r) => route_1 === r.path);
@@ -89,16 +86,14 @@ function transformRoutesForMenu(routeList: RouteRecordRaw[]): MenuItem[] {
   let aa = routeList
     .filter((route) => route.meta?.displayInMenu !== false)
     .map((routeItem) => {
-      console.log('routeItem', routeItem);
       const title = routeItem.meta?.title || (typeof routeItem.name === 'string' ? routeItem.name : '');
-      const path = (typeof routeItem.name === 'string' ? routeItem.name : '').replace(/\/\//g, '/').replace(/\/$/, '');
+      const path = (typeof routeItem.fullPath === 'string' ? routeItem.fullPath : '').replace(/\/\//g, '/').replace(/\/$/, '');
       const icon = getAssetsIcons(routeItem.path);
       const index = routeItem.meta?.index ?? '';
       const children = routeItem.children && routeItem.children.length > 0 ? transformRoutesForMenu(routeItem.children) : [];
       return { path, index, title, icon, children };
     })
     .sort((a, b) => compareRouteIndex(a.index, b.index));
-  console.log('routeList', aa);
   return aa;
 }
 </script>
@@ -106,8 +101,7 @@ function transformRoutesForMenu(routeList: RouteRecordRaw[]): MenuItem[] {
 <style scoped lang="scss">
 $icon-width: 1.25rem;
 .aside-layout {
-  width: 100%;
-  height: 100%;
+  @include size(100%);
   background-color: #41485b;
   &.isdark {
     background-color: #1e232a;

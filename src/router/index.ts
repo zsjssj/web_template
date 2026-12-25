@@ -13,9 +13,19 @@ import { routes } from 'vue-router/auto-routes';
   preload:boolean //是否预加载
 */
 
+function generateFullPaths(routes: any[], parentPath = '') {
+  routes.forEach((route) => {
+    // 关键：子路由 path 不以 / 开头时，才与父路径拼接
+    const currentFullPath = parentPath ? `${parentPath}/${route.path}`.replace(/\/+/g, '/') : route.path;
+    route.fullPath = currentFullPath;
+    if (route.children?.length) generateFullPaths(route.children, currentFullPath);
+  });
+}
+generateFullPaths(routes);
+
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.VITE_BASE_URL),
-  routes: [...routes, { path: '/:pathMatch(.*)*', redirect: '/error/404' }]
+  routes: [...routes, { path: '/:pathMatch(.*)*', redirect: '/error/404' } as any]
 });
 
 // 拼接父子路由路径，并规范为以 / 开头的完整路径
