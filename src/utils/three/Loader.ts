@@ -1,12 +1,12 @@
-import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import * as Three from "three";
-import { Viewer } from "./index";
+import { type GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import * as Three from 'three';
+import { Viewer } from './index';
 
 export function initGltfLoader() {
   let dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath("/draco/");
+  dracoLoader.setDecoderPath('/draco/');
   dracoLoader.preload();
   let gltfLoader = new GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
@@ -14,7 +14,7 @@ export function initGltfLoader() {
 }
 export async function init_hdrLoader(viewer: Viewer) {
   const loader = new HDRLoader();
-  const envMap = await loader.loadAsync("/bg.hdr");
+  const envMap = await loader.loadAsync('/bg.hdr');
   envMap.mapping = Three.EquirectangularReflectionMapping;
   viewer.scene.environment = envMap; // 👉 提供环境反射（关键）
   viewer.scene.environmentRotation = new Three.Euler(Math.PI, 0, 0);

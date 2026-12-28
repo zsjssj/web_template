@@ -6,25 +6,25 @@
   </el-radio-button>
 </template>
 <script lang="ts" setup>
-import { type RadioButtonInstance } from "element-plus";
+// import { type RadioButtonInstance } from 'element-plus';
 type Props = {
   isDark?: boolean;
 };
 const props = withDefaults(defineProps<Props>(), {
-  isDark: false,
+  isDark: false
 });
-const radioButtonRef = useTemplateRef("radioButtonRef");
-function createProxy() {
-  return new Proxy({} as RadioButtonInstance, {
-    get(_, key) {
-      const instance = radioButtonRef.value as any;
-      const value = instance?.[key];
-      // 处理方法 this 绑定
-      if (typeof value === "function") return value.bind(instance);
-      return value;
-    },
-  });
-}
+// const radioButtonRef = useTemplateRef('radioButtonRef');
+// function createProxy() {
+//   return new Proxy({} as RadioButtonInstance, {
+//     get(_, key) {
+//       const instance = radioButtonRef.value as any;
+//       const value = instance?.[key];
+//       // 处理方法 this 绑定
+//       if (typeof value === "function") return value.bind(instance);
+//       return value;
+//     },
+//   });
+// }
 // const proxy = createProxy();
 // defineExpose(proxy);
 </script>
@@ -44,7 +44,7 @@ function createProxy() {
   }
   &:not(:nth-last-of-type(1))::before {
     @include position(absolute, 0, 0, null, null);
-    content: "";
+    content: '';
     z-index: 1;
     width: 0.0625rem;
     height: 100%;

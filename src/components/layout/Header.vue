@@ -76,10 +76,10 @@
 import { CaretTop, CaretBottom, UserFilled } from '@element-plus/icons-vue';
 import { dayjs } from 'element-plus';
 import { getRouterLevel1 } from '@/router';
-// import { req_logout, req_selectLoginRole, req_getCurrentUser, req_getCurrentRelation } from '@/api/modules/user';
-// import { getLedgerFromParentId } from '@/api/modules/ledger';
+// import * as fetchUser from '@/api/modules/user';
+// import * as fetchLedger from '@/api/modules/ledger';
 // const weatherInfo = defineAsyncComponent(() => import('@/components/weather/weatherInfo.vue'));
-const router = useRouter();
+// const router = useRouter();
 const route = useRoute();
 // const storeUser = useStoreUser();
 const storeSys = useStoreSystem();
@@ -91,7 +91,7 @@ const props = defineProps({
 });
 // const weatherInfoShow = ref<boolean>(false); //微气象信息弹窗
 
-const isSHow = ref(false);
+// const isSHow = ref(false);
 const menuList = ref(getRouterLevel1());
 console.log('menuList', menuList.value);
 
@@ -126,35 +126,33 @@ const userDropdownIcon = ref(false);
 function userDropdownChange(val: boolean) {
   userDropdownIcon.value = val;
 }
-async function handleChangeRole(item: any) {
-  // async function handleChangeRole(item: type_user_company_roles) {
-  // let condition = item.company.ID !== selectedRole.value?.company.ID || item.role.ID !== selectedRole.value?.role.ID;
-  // if (condition) {
-  //   const res = await req_selectLoginRole({
-  //     userId: userInfo.value!.ID ?? '',
-  //     companyId: item.company.ID,
-  //     roleId: item.role.ID
-  //   });
-  //   const { user, role, company } = res.data || {};
-  //   if (user) storeUser.setUserInfo(user);
-  //   if (role && company) storeUser.setSelectedRole({ role, company });
-  //   window.location.reload();
-  // }
-}
+// async function handleChangeRole(item: type_user_company_roles) {
+// let condition = item.company.ID !== selectedRole.value?.company.ID || item.role.ID !== selectedRole.value?.role.ID;
+// if (condition) {
+//   const res = await fetchUser.req_selectLoginRole({
+//     userId: userInfo.value!.ID ?? '',
+//     companyId: item.company.ID,
+//     roleId: item.role.ID
+//   });
+//   const { user, role, company } = res.data || {};
+//   if (user) storeUser.setUserInfo(user);
+//   if (role && company) storeUser.setSelectedRole({ role, company });
+//   window.location.reload();
+// }
 
 function backToApplicationList() {
   window.location.href = USER_CENTER_URL;
 }
 
 async function logout() {
-  // await req_logout();
+  // await fetchUser.req_logout();
   // storeUser.logout();
   // router.replace('/login');
 }
 
 async function getUserCompanyKey() {
   try {
-    // const res = await req_getCurrentUser();
+    // const res = await fetchUser.req_getCurrentUser();
     // const data_userInfo = res.data?.Data?.UserInfo;
     // let main_company_key = data_userInfo?.MasterCompany?.key;
     // let main_role_key = data_userInfo?.MasterRole?.roleKey;
@@ -162,7 +160,7 @@ async function getUserCompanyKey() {
     // if (data_userInfo && main_role_key) storeUser.setUserRoleKey(main_role_key);
     // isSHow.value = storeUser.isAdminCompany || storeUser.isAdmin;
     // if (!userCompanyRoles?.value?.length) {
-    //   const res = await req_getCurrentRelation([{ id: userInfo.value!.ID }]);
+    //   const res = await fetchUser.req_getCurrentRelation([{ id: userInfo.value!.ID }]);
     //   storeUser.setUserCompanyRoles(res.data);
     // }
   } catch (error) {}
@@ -177,7 +175,7 @@ const ledgerId = computed({
 const ledgerOptions = ref<{ label: string; value: number }[]>();
 async function getLedgerOptions() {
   try {
-    // const res = await getLedgerFromParentId(0);
+    // const res = await fetchLedger.getLedgerFromParentId(0);
     // ledgerOptions.value = res.data.map((item) => ({ label: item.name, value: item.ID }));
     // storeSys.setLedgerId(ledgerOptions.value[0]?.value);
   } catch (error) {}

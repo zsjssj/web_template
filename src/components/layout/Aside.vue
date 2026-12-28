@@ -230,7 +230,7 @@ $icon-width: 1.25rem;
       top: 50%;
       right: 0rem;
       transform: translate(150%, -25%);
-      background-image: url('@/assets/icons/direction-down.png');
+      // background-image: url('@/assets/icons/direction-down.png');
       background-size: contain;
       background-repeat: no-repeat;
       transition: transform 0.3s ease;

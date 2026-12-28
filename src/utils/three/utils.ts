@@ -86,7 +86,7 @@ export function addSplatMesh(option: { url?: string; name: string; fileBytes?: U
           loadProgress.value = progress;
         }
       })
-      .then((packedSplats) => {
+      .then((packedSplats: any) => {
         const splatMesh = new SplatMesh({ packedSplats });
         resolve({ type: MODEL_TYPE.ply, data: splatMesh, ele: null });
       })

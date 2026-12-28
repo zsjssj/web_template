@@ -94,7 +94,7 @@ export class Viewer {
       blurAmount: 0.0,
       focalAdjustment: 2.0,
       view: { sortRadial: false }
-    });
+    } as any);
     this.camera = initCamera(this.domW, this.domH);
     this.orbit = initOrbit(this.camera, this.renderer.domElement);
     this.init();

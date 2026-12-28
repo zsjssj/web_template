@@ -15,6 +15,7 @@ declare module 'vue' {
     Breadcrumb: typeof import('./../components/layout/Breadcrumb.vue')['default']
     ComForm: typeof import('./../components/common/comForm.vue')['default']
     ComTable: typeof import('./../components/common/comTable.vue')['default']
+    ComTimeRange: typeof import('./../components/common/comTimeRange.vue')['default']
     ElAside: typeof import('element-plus/es')['ElAside']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElCascader: typeof import('element-plus/es')['ElCascader']

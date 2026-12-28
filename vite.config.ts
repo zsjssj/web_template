@@ -7,7 +7,6 @@ import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 import { VueHooksPlusResolver } from '@vue-hooks-plus/resolvers';
-import removeConsole from 'vite-plugin-remove-console';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -29,9 +28,6 @@ export default defineConfig({
     Components({
       resolvers: [ElementPlusResolver()],
       dts: fileURLToPath(new URL('./src/types/components.d.ts', import.meta.url))
-    }),
-    removeConsole({
-      includes: ['log', 'warn', 'info'] // 保留 error，方便排查问题
     })
   ],
   resolve: {
@@ -55,8 +51,14 @@ export default defineConfig({
     }
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
+      treeshake: {
+        manualPureFunctions: ['console.log', 'console.info', 'console.warn', 'console.debug']
+      },
       output: {
+        // minify: {
+        //   compress: { dropConsole: true, dropDebugger: true }
+        // },
         // 将体积较大且相互独立的第三方库拆分为独立 chunk，避免被合并进首屏共享 chunk
         manualChunks(id) {
           if (!id.includes('node_modules')) return;

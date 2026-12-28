@@ -47,12 +47,11 @@ function compareRouteIndex(a?: string, b?: string) {
   return 0;
 }
 
-//获取/下第一层路由组成菜单
+//获取【/】下的第一层路由组成的一级菜单
 export type RouterLevel1 = { name: string; router: string; icon: string; show: boolean };
 export function getRouterLevel1(): Array<RouterLevel1> {
   const rootRoute = routes.find((route) => route.path === '/');
   if (!rootRoute?.children?.length) return [];
-
   return [...rootRoute.children]
     .sort((a, b) => compareRouteIndex(a.meta?.index, b.meta?.index))
     .map((route) => {
@@ -64,12 +63,12 @@ export function getRouterLevel1(): Array<RouterLevel1> {
 }
 
 // 登录白名单：无需登录即可访问的页面
-const WHITE_LIST = ['/login', '/oauth2', '/selectRole', '/error'];
-function isInWhiteList(path: string) {
-  return WHITE_LIST.some((p) => path === p || path.startsWith(`${p}/`));
-}
+// const WHITE_LIST = ['/login', '/oauth2', '/selectRole', '/error'];
+// function isInWhiteList(path: string) {
+//   return WHITE_LIST.some((p) => path === p || path.startsWith(`${p}/`));
+// }
 
-router.beforeEach((to) => {
+router.beforeEach((_to) => {
   // const storeUser = useStoreUser();
   // // 白名单页面直接放行
   // if (isInWhiteList(to.path)) return true;
@@ -105,8 +104,7 @@ type NavType = 'ROOT_CHANGE' | 'DRILL_DOWN' | 'GO_BACK' | 'SIBLING' | 'CROSS_BRA
 function getNavType(toPath: number[], fromPath: number[]): NavType {
   const toLen = toPath.length;
   const fromLen = fromPath.length;
-  const rootChanged = toPath[0] !== fromPath[0];
-  if (rootChanged) return 'ROOT_CHANGE'; // 根节点变动
+  if (toPath[0] !== fromPath[0]) return 'ROOT_CHANGE'; // 根节点变动
   const d = getCommonDepth(toPath, fromPath);
   if (d === toLen && d === fromLen) return 'SIBLING'; // 完全同路径（极端情况）
   if (d === fromLen && toLen > fromLen) return 'DRILL_DOWN'; // 下钻
@@ -119,16 +117,10 @@ function resolveTransition(navType: NavType, toPath: number[], fromPath: number[
   let fromPathL = fromPath.length;
   const condition1 = toPath[0]! < fromPath[0]!; //根节点大小
   const condition2 = toPath[Math.min(toPathL, fromPathL) - 1]! < fromPath[Math.min(toPathL, fromPathL) - 1]!;
-  switch (navType) {
-    case 'ROOT_CHANGE':
-      return condition1 ? 'left' : 'right';
-    case 'DRILL_DOWN':
-      return 'bottom';
-    case 'GO_BACK':
-      return 'top';
-    default:
-      return condition2 ? 'top' : 'bottom';
-  }
+  if (navType == 'ROOT_CHANGE') return condition1 ? 'left' : 'right';
+  else if (navType == 'DRILL_DOWN') return 'bottom';
+  else if (navType == 'GO_BACK') return 'top';
+  else return condition2 ? 'top' : 'bottom';
 }
 
 router.afterEach((to, from) => {
