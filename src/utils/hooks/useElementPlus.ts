@@ -53,13 +53,35 @@ export function useLoading(title = '加载中...', initialValue = false) {
  *   //表单验证通过后的逻辑
  * });
  */
-export function useForm(refName: string = 'elFormRef') {
+useTemplateRef;
+export function useForm(refName: string) {
   const elFormRef = useTemplateRef<FormInstance>(refName);
-  function onSubmit(callback: () => void) {
-    elFormRef.value!.validate((valid) => {
-      if (!valid) return;
-      callback();
-    });
+
+  async function validate(): Promise<boolean> {
+    if (!elFormRef.value) {
+      console.warn('[useForm] 表单实例尚未挂载');
+      return false;
+    }
+    try {
+      await elFormRef.value.validate();
+      return true;
+    } catch {
+      return false;
+    }
   }
-  return { elFormRef, onSubmit };
+
+  async function onSubmit<T = void>(callback: (form: FormInstance) => T | Promise<T>): Promise<T | undefined> {
+    if (!(await validate())) return;
+    return callback(elFormRef.value!);
+  }
+
+  function resetFields() {
+    elFormRef.value?.resetFields();
+  }
+
+  function clearValidate() {
+    elFormRef.value?.clearValidate();
+  }
+
+  return { elFormRef, validate, onSubmit, resetFields, clearValidate };
 }

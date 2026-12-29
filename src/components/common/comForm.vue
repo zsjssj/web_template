@@ -81,13 +81,7 @@
                 @change="handleChange"
               >
                 <template v-if="field.normalizedOptions.length">
-                  <el-option
-                    v-for="option in field.normalizedOptions"
-                    :key="String(option.value)"
-                    :label="option.label"
-                    :value="option.value"
-                    :disabled="option.disabled"
-                  />
+                  <el-option v-for="option in field.normalizedOptions" :key="String(option.value)" :label="option.label" :value="option.value" :disabled="option.disabled" />
                 </template>
                 <slot v-else :name="field.prop" :form="localForm" :field="field.raw" :value="localForm[field.prop]" />
               </el-select>
@@ -232,7 +226,6 @@
 </template>
 
 <script lang="ts" setup generic="Row extends object">
-import { computed, useTemplateRef } from 'vue';
 import type { FormInstance } from 'element-plus';
 import { Refresh, Search, Upload } from '@element-plus/icons-vue';
 import type { TableForm, TableFormConfig } from './config';
@@ -240,11 +233,9 @@ import type { FormMode, ResolvedField } from '@/utils/dataControl';
 import { getFormFields } from '@/utils/dataControl';
 import type { FormRules } from '@/utils/validate';
 import { createValidator } from '@/utils/validate';
-
 defineOptions({ inheritAttrs: false });
 
 type FormModel = Record<string, any>;
-
 interface Props {
   /** 页面字段配置：与 comTable 共用同一份 TableFormConfig */
   config: TableFormConfig<Row>;
@@ -368,10 +359,10 @@ defineExpose({
 
 <style scoped lang="scss">
 .com-form {
-  width: 100%;
+  @include size(100%);
 
   .com-form__item {
-    width: 100%;
+    @include size(100%);
   }
 
   .com-form__unit {
@@ -389,7 +380,7 @@ defineExpose({
   .com-form__select,
   .com-form__date,
   .com-form__number {
-    width: 100%;
+    @include size(100%);
   }
 
   .com-form__text {
@@ -397,7 +388,7 @@ defineExpose({
   }
 
   .com-form__upload {
-    width: 100%;
+    @include size(100%);
   }
 
   .com-form__actions-col {
