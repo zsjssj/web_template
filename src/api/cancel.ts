@@ -1,27 +1,12 @@
 import type { AxiosRequestConfig, GenericAbortSignal } from 'axios';
 
 class ReqCancel {
-  /* 存放有取消机制的接口 */
+  /* 存放有取消机制的接口,无论实例化多少个对象，名单共用一份 */
   private static reqMap = new Map<string, AbortController>();
-  /** 不用取消机制的白名单，支持接口 key（如 'GET /users'）或路径（如 '/users'） */
-  private static noCancel = new Set<string>();
-  /** 添加白名单 */
-  addNoCancel(...keys: string[]) {
-    keys.forEach((key) => ReqCancel.noCancel.add(key));
-  }
-  /** 移除白名单 */
-  removeNoCancel(...keys: string[]) {
-    keys.forEach((key) => ReqCancel.noCancel.delete(key));
-  }
-  /** 重置白名单 */
-  setNoCancel(keys: string[]) {
-    ReqCancel.noCancel = new Set(keys);
-  }
   /* 格式化地址 */
   private static normalizeUrl(url?: string) {
     return url?.split('?')[0];
   }
-
   /**
    * 获取请求的取消 key
    *
@@ -31,10 +16,8 @@ class ReqCancel {
   getKey(config: AxiosRequestConfig): string | undefined {
     const url = ReqCancel.normalizeUrl(config.url);
     if (!url) return undefined;
-    const key = `${(config.method ?? 'GET').toUpperCase()} ${url}`;
-    if (config.isNoCancel) this.addNoCancel(key);
-    if (ReqCancel.noCancel.has(key) || ReqCancel.noCancel.has(url)) return undefined;
-    return key;
+    if (config.isNoCancel) return undefined;
+    return `${(config.method ?? 'get').toUpperCase()}:${url}`;
   }
 
   /**
@@ -42,11 +25,10 @@ class ReqCancel {
    *
    * 如果同key存在, 自动取消旧请求；命中白名单时直接返回外部signal
    */
-  createSignal(config: AxiosRequestConfig, externalSignal?: GenericAbortSignal) {
+  createSignal(config: AxiosRequestConfig, externalSignal?: GenericAbortSignal): GenericAbortSignal | undefined {
     const key = this.getKey(config);
     if (!key) return externalSignal;
-    const old = ReqCancel.reqMap.get(key);
-    if (old) old.abort();
+    this.cancelRequest(key); //取消旧请求
     const controller = new AbortController();
     ReqCancel.reqMap.set(key, controller);
     if (externalSignal) {
